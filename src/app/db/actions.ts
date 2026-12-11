@@ -1,6 +1,6 @@
 import { invoicesDB, customersDB, bankInfoDB } from ".";
 import { invoicesTable, customersTable, bankInfoTable } from './schema';
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 //👇🏻 add a new row to the invoices table
 export const createInvoice = async (invoice: any) => {
@@ -19,8 +19,8 @@ export const getUserInvoices = async (user_id: string) => {
 };
 
 //👇🏻 get single invoice
-export const getSingleInvoice = async (id: number) => {
-    return await invoicesDB.select().from(invoicesTable).where(eq(invoicesTable.id, id));
+export const getSingleInvoice = async (id: number, user_id: string) => {
+    return await invoicesDB.select().from(invoicesTable).where(and(eq(invoicesTable.id, id), eq(invoicesTable.owner_id, user_id)));
 };
 
 //👇🏻 get customers list
@@ -29,8 +29,8 @@ export const getCustomers = async (user_id: string) => {
 };
 
 //👇🏻 get single customer
-export const getSingleCustomer = async (name: string) => {
-    return await customersDB.select().from(customersTable).where(eq(customersTable.name, name));
+export const getSingleCustomer = async (name: string, user_id: string) => {
+    return await customersDB.select().from(customersTable).where(and(eq(customersTable.name, name), eq(customersTable.owner_id, user_id)));
 };
 
 //👇🏻 add a new row to the customers table
@@ -44,8 +44,8 @@ export const addCustomer = async (customer: Customer) => {
 };
 
 //👇🏻 delete a customer
-export const deleteCustomer = async (id: number) => {
-  await customersDB.delete(customersTable).where(eq(customersTable.id, id));
+export const deleteCustomer = async (id: number, user_id: string) => {
+  await customersDB.delete(customersTable).where(and(eq(customersTable.id, id), eq(customersTable.owner_id, user_id)));
 };
 
 //👇🏻 get user's bank info

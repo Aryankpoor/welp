@@ -252,9 +252,9 @@ export default function LightModeLandingPage() {
                    <p className="leading-7 text-gray-700 dark:text-gray-300">
                     Welp is built on Postgres used by <Link href="https://neon.tech/" className="text-blue-600 dark:text-blue-400">Neon</Link> to store all the invoices and customer data.
                   </p>
-                  <CardTitle className="text-gray-900 dark:text-gray-100">Clerk</CardTitle>
+                    <CardTitle className="text-gray-900 dark:text-gray-100">Better Auth</CardTitle>
                    <p className="leading-7 text-gray-700 dark:text-gray-300">
-                    All users are stored on <Link href="https://clerk.com/" className="text-blue-600 dark:text-blue-400">Clerk</Link> which provides easy account management system for users within Welp.
+                     Welp handles email and password sign-in with <Link href="https://www.better-auth.com/" className="text-blue-600 dark:text-blue-400">Better Auth</Link>. Account and session records live in the existing Neon database through Drizzle.
                   </p>
                   <CardTitle className="text-gray-900 dark:text-gray-100">Resend</CardTitle>
                    <p className="leading-7 text-gray-700 dark:text-gray-300">

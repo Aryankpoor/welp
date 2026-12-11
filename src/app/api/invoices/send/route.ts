@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import EmailTemplate from "@/app/emails/email";
+import { getSingleCustomer, getSingleInvoice, getUserBankInfo } from "@/app/db/actions";
+import { getAuthenticatedUser } from "@/lib/require-user";
 
 if (!process.env.RESEND_API_KEY) {
   throw new Error("RESEND_API_KEY is not set");
@@ -9,40 +11,30 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: NextRequest) {
     try {
-        const {
-            invoiceID,
-            items,
-            title,
-            amount,
-            customerEmail,
-            issuerName,
-            accountNumber,
-            currency,
-        } = await req.json();
+        const user = await getAuthenticatedUser(req.headers);
+        if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
+        const { invoiceID } = await req.json();
+        const id = Number(invoiceID);
+        if (!Number.isInteger(id) || id < 1) return NextResponse.json({ message: "Invalid invoice id" }, { status: 400 });
 
-        if (!invoiceID || !items || !title || !amount || !customerEmail || !issuerName || !accountNumber || !currency) {
-            return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
-        }
-
-        let parsedItems;
-        try {
-            parsedItems = typeof items === 'string' ? JSON.parse(items) : items;
-        } catch (error) {
-            console.error("Error parsing items:", error);
-            return NextResponse.json({ message: "Invalid items format" }, { status: 400 });
-        }
+        const [invoice] = await getSingleInvoice(id, user.id);
+        if (!invoice) return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
+        const [customer] = await getSingleCustomer(invoice.customer_id, user.id);
+        const [bankInfo] = await getUserBankInfo(user.id);
+        if (!customer || !bankInfo) return NextResponse.json({ message: "Invoice details are incomplete" }, { status: 400 });
+        const parsedItems = JSON.parse(invoice.items);
 
         const { data, error } = await resend.emails.send({
             from: "Acme <onboarding@resend.dev>",
-            to: [customerEmail],
-            subject: title,
+            to: [customer.email],
+            subject: invoice.title,
             react: EmailTemplate({
                 invoiceID,
                 items: parsedItems,
-                amount: Number(amount),
-                issuerName,
-                accountNumber,
-                currency,
+                amount: Number(invoice.total_amount),
+                issuerName: bankInfo.account_name,
+                accountNumber: bankInfo.account_number,
+                currency: bankInfo.currency,
             }),
         });
 

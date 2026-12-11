@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from "react"
-import { useUser } from "@clerk/nextjs"
+import { useCurrentUser } from "@/lib/use-current-user"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -19,7 +19,7 @@ interface Customer {
 }
 
 export default function Component() {
-  const { isLoaded, isSignedIn, user } = useUser()
+  const { isLoaded, isSignedIn, user } = useCurrentUser()
   const [customerName, setCustomerName] = useState("")
   const [customerEmail, setCustomerEmail] = useState("")
   const [customerAddress, setCustomerAddress] = useState("")
@@ -28,9 +28,8 @@ export default function Component() {
   const [alert, setAlert] = useState<{ type: 'success' | 'error', message: string } | null>(null)
 
   const fetchCustomers = useCallback(async () => {
-    if (!user?.id) return
     try {
-      const res = await fetch(`/api/customers?userID=${user.id}`)
+      const res = await fetch("/api/customers")
       const data = await res.json()
       setCustomers(data.customers)
     } catch (err) {
@@ -52,7 +51,6 @@ export default function Component() {
       const response = await fetch("/api/customers", {
         method: "POST",
         body: JSON.stringify({
-          userID: user?.id,
           customerName,
           customerEmail,
           customerAddress,
@@ -82,7 +80,6 @@ export default function Component() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ userID: user?.id }),
       })
       const data = await response.json()
       setAlert({ type: 'success', message: data.message })

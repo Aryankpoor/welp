@@ -68,7 +68,19 @@ Access account settings through the top right corner of the website to:
 
 ## Authentication and Security
 
-Welp uses Clerk for authentication and account management. Please note that the login/signup component is not customizable from the repository and is only accessible through the associated Clerk account.
+Welp uses [Better Auth](https://www.better-auth.com/) for email-and-password authentication. Auth users and sessions are stored in the existing Neon Postgres database through Drizzle, so sign-in runs on the same Welp deployment origin.
+
+### Authentication setup
+
+1. Set `NEON_DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` in your local environment and deployment settings. `BETTER_AUTH_URL` should be the canonical Welp origin; locally, use `http://localhost:3000`.
+2. Apply the auth tables with `npm run db-create` against the intended Neon database.
+3. Start the app and create an account at `/sign-up`; existing users sign in at `/sign-in`.
+
+Create a new high-entropy `BETTER_AUTH_SECRET` for each environment. Never commit `.env.local` or production secrets.
+
+#### Existing Clerk accounts and records
+
+This migration does not import Clerk credentials or map existing Clerk user IDs. Invoice, customer, and bank-info rows are still owned by the old Clerk IDs, while new Better Auth accounts receive new IDs. Before switching a live deployment, export the Clerk user ID-to-email mapping and plan a one-time owner-ID migration; otherwise existing records will not appear under newly created accounts. Users will need to set new passwords.
 
 ## Feedback and Support
 Last but not least,
