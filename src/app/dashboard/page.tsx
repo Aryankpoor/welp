@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
-import { useUser } from "@clerk/nextjs"
+import { useCurrentUser } from "@/lib/use-current-user"
 import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -42,7 +42,7 @@ interface Item {
 }
 
 export default function Dashboard() {
-  const { isLoaded, isSignedIn, user } = useUser()
+  const { isLoaded, isSignedIn, user } = useCurrentUser()
   const [itemList, setItemList] = useState<Item[]>([])
   const [customer, setCustomer] = useState<string>("")
   const [invoiceTitle, setInvoiceTitle] = useState<string>("")
@@ -55,7 +55,7 @@ export default function Dashboard() {
 
   const fetchBankInfo = useCallback(async () => {
     try {
-      const response = await fetch(`/api/bank-info?userID=${user?.id}`)
+      const response = await fetch("/api/bank-info")
       const data = await response.json()
       if (data?.bankInfo[0]) {
         setBankInfoExists(true)
@@ -67,7 +67,7 @@ export default function Dashboard() {
 
   const fetchCustomers = useCallback(async () => {
     try {
-      const res = await fetch(`/api/customers?userID=${user?.id}`)
+      const res = await fetch("/api/customers")
       const data = await res.json()
       setCustomers(data.customers)
     } catch (err) {
@@ -120,7 +120,6 @@ export default function Dashboard() {
           title: invoiceTitle,
           items: itemList,
           total: getTotalAmount(),
-          ownerID: user?.id,
         }),
       })
       const data = await res.json()

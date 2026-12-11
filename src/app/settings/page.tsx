@@ -1,7 +1,7 @@
 'use client'
 
 import { ChangeEvent, useEffect, useState, useCallback } from "react"
-import { useUser } from "@clerk/nextjs"
+import { useCurrentUser } from "@/lib/use-current-user"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import PulsatingButton from "@/components/ui/pulsating-button"
 
 export default function Component() {
-  const { isLoaded, isSignedIn, user } = useUser()
+  const { isLoaded, isSignedIn, user } = useCurrentUser()
   const [bankInfo, setBankInfo] = useState({
     account_name: "",
     account_number: "",
@@ -24,9 +24,8 @@ export default function Component() {
   })
 
   const fetchBankInfo = useCallback(async () => {
-    if (!user?.id) return
     try {
-      const response = await fetch(`/api/bank-info?userID=${user.id}`)
+      const response = await fetch("/api/bank-info")
       const data = await response.json()
       if (data && data.bankInfo && data.bankInfo[0]) {
         setBankInfo(data.bankInfo[0])
@@ -55,7 +54,7 @@ export default function Component() {
     try {
       const response = await fetch("/api/bank-info", {
         method: "POST",
-        body: JSON.stringify({ userID: user?.id, ...inputBankInfo }),
+        body: JSON.stringify(inputBankInfo),
         headers: {
           "Content-Type": "application/json",
         },

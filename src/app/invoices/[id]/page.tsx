@@ -3,7 +3,7 @@
 import React, { useRef, useEffect, useCallback, useState } from "react"
 import { useReactToPrint } from "react-to-print"
 import InvoiceTable from "@/app/components/InvoiceTable"
-import { useUser } from "@clerk/nextjs"
+import { useCurrentUser } from "@/lib/use-current-user"
 import { useParams, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -39,7 +39,7 @@ const formatDateString = (dateString: string): string => {
 }
 
 export default function Invoices() {
-  const { isLoaded, isSignedIn, user } = useUser()
+  const { isLoaded, isSignedIn, user } = useCurrentUser()
   const { id } = useParams<{ id: string }>()
   const searchParams = useSearchParams()
   const [customer, setCustomer] = useState<Customer | undefined>()
@@ -62,7 +62,7 @@ export default function Invoices() {
     try {
       const [customerData, bankInfoData, invoiceData] = await Promise.all([
         fetchData<any>(`/api/customers/single?name=${name}`),
-        fetchData<any>(`/api/bank-info?userID=${user?.id}`),
+        fetchData<any>("/api/bank-info"),
         fetchData<any>(`/api/invoices/single?id=${id}`),
       ])
       setCustomer(customerData?.customer[0])
@@ -71,10 +71,10 @@ export default function Invoices() {
     } catch (err) {
       console.error(err)
     }
-  }, [id, name, user])
+  }, [id, name])
 
   useEffect(() => {
-    getAllInvoiceData()
+    if (user) getAllInvoiceData()
   }, [id, name, user, getAllInvoiceData])
 
   const handleSendInvoice = async () => {
@@ -87,15 +87,6 @@ export default function Invoices() {
         },
         body: JSON.stringify({
           invoiceID: id,
-          items: invoice?.items,
-          title: invoice?.title,
-          amount: invoice?.total_amount,
-          customerEmail: customer?.email,
-          customerAddress: customer?.address,
-          customerName: customer?.name,
-          issuerName: bankInfo?.account_name,
-          accountNumber: bankInfo?.account_number,
-          currency: bankInfo?.currency,
         }),
       })
       const response = await request.json()

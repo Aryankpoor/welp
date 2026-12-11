@@ -1,16 +1,16 @@
 "use client"
 import { useState, useEffect, useCallback } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useCurrentUser } from "@/lib/use-current-user";
 import Link from "next/link";
 
 
 export default function History() {
-	const { isLoaded, isSignedIn, user } = useUser();
+	const { isLoaded, isSignedIn, user } = useCurrentUser();
 	const [invoices, setInvoices] = useState<Invoice[]>([]);
 
 	const fetchInvoices = useCallback(async () => {
 		try {
-			const res = await fetch(`/api/invoices?userID=${user?.id}`);
+			const res = await fetch("/api/invoices");
 			const data = await res.json();
 			setInvoices(data.invoices);
 

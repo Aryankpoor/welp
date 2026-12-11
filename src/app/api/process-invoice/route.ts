@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
+import { getAuthenticatedUser } from "@/lib/require-user";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
 export async function POST(req: NextRequest) {
+  const user = await getAuthenticatedUser(req.headers);
+  if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
   try {
     const { fileUrl } = await req.json();
 
@@ -45,4 +48,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-} 
+}

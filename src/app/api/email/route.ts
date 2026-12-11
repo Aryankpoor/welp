@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import Imap from 'imap'
 import { simpleParser, ParsedMail } from 'mailparser'
 import { Readable } from 'stream'
+import { getAuthenticatedUser } from '@/lib/require-user'
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const user = await getAuthenticatedUser(req.headers)
+  if (!user) return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
   try {
     const { email, password, imapHost } = await req.json()
 
