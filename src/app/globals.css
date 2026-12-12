@@ -127,7 +127,14 @@
   overflow-y: auto;
   border-right: 1px solid hsl(var(--border));
   background: hsl(var(--background));
+  display: flex;
+  flex-direction: column;
   padding: 1.5rem 0.75rem;
+}
+.sidebar-legal {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--border));
 }
 .sidebar-label {
   padding: 0 0.75rem 0.75rem;
