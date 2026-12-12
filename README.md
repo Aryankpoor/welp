@@ -73,8 +73,9 @@ Welp uses [Better Auth](https://www.better-auth.com/) for email-and-password aut
 ### Authentication setup
 
 1. Set `NEON_DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` in your local environment and deployment settings. `BETTER_AUTH_URL` should be the canonical Welp origin; locally, use `http://localhost:3000`.
-2. Apply the auth tables with `npm run db-create` against the intended Neon database.
-3. Start the app and create an account at `/sign-up`; existing users sign in at `/sign-in`.
+2. For local schema changes, set `NEON_DATABASE_URL_DIRECT` to the direct (non-pooled) URL for the same Neon database. Welp runtime uses the pooled `NEON_DATABASE_URL`; Neon recommends direct connections for migrations and pooled connections for web/serverless requests.
+3. Apply the auth tables with `npm run db-create` against the intended Neon database.
+4. Start the app and create an account at `/sign-up`; existing users sign in at `/sign-in`.
 
 Create a new high-entropy `BETTER_AUTH_SECRET` for each environment. Never commit `.env.local` or production secrets.
 
