@@ -16,10 +16,15 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const isSignUp = mode === "sign-up";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSignUp && !acceptedPolicies) {
+      setError("Please agree to the Terms of Service and acknowledge the Privacy Notice to create an account.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -62,6 +67,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           {isSignUp && <div className="space-y-2"><Label htmlFor="name">Name</Label><Input id="name" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} className="h-11 rounded-xl bg-background" /></div>}
           <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
           <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{isSignUp && <span className="text-xs text-muted-foreground">At least 8 characters</span>}</div><Input id="password" type="password" autoComplete={isSignUp ? "new-password" : "current-password"} minLength={8} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
+          {isSignUp && <label className="flex items-start gap-3 text-xs leading-5 text-muted-foreground"><input type="checkbox" required checked={acceptedPolicies} onChange={(event) => setAcceptedPolicies(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-foreground" /><span>I agree to the <Link href="/legal/terms" className="text-foreground underline underline-offset-4">Terms of Service</Link> and acknowledge the <Link href="/legal/privacy" className="text-foreground underline underline-offset-4">Privacy Notice</Link> and <Link href="/legal/data-retention" className="text-foreground underline underline-offset-4">Data Retention Policy</Link>.</span></label>}
           {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
           <Button className="h-11 w-full rounded-xl" type="submit" disabled={busy}>{busy ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}<ArrowRight className="h-4 w-4" /></Button>
         </form>
