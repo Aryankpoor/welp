@@ -1,0 +1,36 @@
+"use client"
+
+import Link from "next/link"
+import type { ReactNode } from "react"
+import { usePathname } from "next/navigation"
+import { FilePlus2, ReceiptText, Settings2, Users } from "lucide-react"
+import { authClient } from "@/lib/auth-client"
+
+const links = [
+  { href: "/dashboard", label: "Create invoice", icon: FilePlus2 },
+  { href: "/history", label: "Invoices", icon: ReceiptText },
+  { href: "/customers", label: "Customers", icon: Users },
+  { href: "/settings", label: "Settings", icon: Settings2 },
+]
+
+export default function WorkspaceShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  const { data: session, isPending } = authClient.useSession()
+
+  if (isPending || !session || pathname === "/" || pathname.startsWith("/sign-")) return <>{children}</>
+
+  return (
+    <div className="workspace-shell">
+      <aside className="workspace-sidebar" aria-label="Workspace navigation">
+        <div className="sidebar-label">Workspace</div>
+        <nav className="space-y-1">
+          {links.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`)
+            return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`sidebar-link ${active ? "sidebar-link-active" : ""}`}><Icon className="h-4 w-4" strokeWidth={1.7} /><span>{label}</span></Link>
+          })}
+        </nav>
+      </aside>
+      <div className="workspace-main">{children}</div>
+    </div>
+  )
+}

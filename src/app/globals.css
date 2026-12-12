@@ -117,9 +117,46 @@
 .hero-wash > div { background: radial-gradient(ellipse at 52% 34%, hsl(var(--foreground) / 0.045), transparent 58%); }
 .auth-aside { background: radial-gradient(ellipse at 100% 0%, hsl(var(--foreground) / 0.08), transparent 50%), hsl(var(--card)); }
 .invoice-paper { box-shadow: 0 25px 70px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.12); }
+.workspace-sidebar {
+  position: fixed;
+  z-index: 30;
+  top: 72px;
+  bottom: 0;
+  left: 0;
+  width: 232px;
+  overflow-y: auto;
+  border-right: 1px solid hsl(var(--border));
+  background: hsl(var(--background));
+  padding: 1.5rem 0.75rem;
+}
+.sidebar-label {
+  padding: 0 0.75rem 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sidebar-link {
+  display: flex;
+  min-height: 2.35rem;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid transparent;
+  padding: 0 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.84rem;
+  transition: color 120ms, background-color 120ms, border-color 120ms;
+}
+.sidebar-link:hover { background: hsl(var(--secondary) / 0.65); color: hsl(var(--foreground)); }
+.sidebar-link-active { border-color: hsl(var(--border)); background: hsl(var(--secondary) / 0.7); color: hsl(var(--foreground)); }
+.workspace-main { min-width: 0; margin-left: 232px; }
+.home-tile { min-height: 15rem; }
 
 @media (max-width: 640px) {
   .site-header-inner { min-height: 66px; padding: 0 1rem; }
+  .workspace-sidebar { top: 66px; width: 174px; padding: 1.25rem 0.5rem; }
+  .workspace-main { margin-left: 174px; }
 }
 
 @media print {

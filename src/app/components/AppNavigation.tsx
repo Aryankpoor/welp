@@ -3,28 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, FilePlus2, Github, Moon, ReceiptText, Settings2, Sun, Users } from "lucide-react";
+import { ArrowUpRight, Github, Moon, ReceiptText, Sun } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
-
-const productLinks = [
-  { href: "/dashboard", label: "Create invoice", icon: FilePlus2 },
-  { href: "/history", label: "Invoices", icon: ReceiptText },
-  { href: "/customers", label: "Customers", icon: Users },
-  { href: "/settings", label: "Settings", icon: Settings2 },
-];
-
-function NavLink({ href, label, active }: { href: string; label: string; active: boolean }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"}`}
-    >
-      {label}
-    </Link>
-  );
-}
 
 export default function AppNavigation() {
   const pathname = usePathname();
@@ -33,7 +14,7 @@ export default function AppNavigation() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const isHome = pathname === "/";
   const isAuthPage = pathname.startsWith("/sign-");
-  const showProductLinks = Boolean(session) && !isHome && !isAuthPage;
+  const showPublicLinks = isHome && !session;
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("welp-theme");
@@ -60,22 +41,16 @@ export default function AppNavigation() {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Welp home">
+        <Link href={session ? "/home" : "/"} className="flex shrink-0 items-center gap-2.5" aria-label="Welp home">
           <span className="brand-mark"><ReceiptText className="h-5 w-5" strokeWidth={2.2} /></span>
           <span className="text-[1.35rem] font-bold tracking-[-0.045em] text-foreground">welp<span className="text-primary">.</span></span>
         </Link>
 
-        {isHome ? (
+        {showPublicLinks ? (
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
             <a href="#features" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground">Features</a>
             <a href="#how-it-works" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground">How it works</a>
             <a href="#about" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground">About</a>
-          </nav>
-        ) : showProductLinks ? (
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Workspace navigation">
-            {productLinks.map(({ href, label }) => (
-              <NavLink key={href} href={href} label={label} active={pathname === href || pathname.startsWith(`${href}/`)} />
-            ))}
           </nav>
         ) : <div className="flex-1" />}
 
@@ -106,14 +81,6 @@ export default function AppNavigation() {
           ) : null}
         </div>
       </div>
-
-      {showProductLinks && (
-        <nav className="flex gap-1 overflow-x-auto border-t border-border/60 px-3 py-2 md:hidden" aria-label="Workspace navigation">
-          {productLinks.map(({ href, label }) => (
-            <NavLink key={href} href={href} label={label} active={pathname === href || pathname.startsWith(`${href}/`)} />
-          ))}
-        </nav>
-      )}
     </header>
   );
 }

@@ -24,13 +24,13 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     setError("");
     try {
       const result = isSignUp
-        ? await authClient.signUp.email({ name, email, password, callbackURL: "/dashboard" })
-        : await authClient.signIn.email({ email, password, callbackURL: "/dashboard" });
+        ? await authClient.signUp.email({ name, email, password, callbackURL: "/home" })
+        : await authClient.signIn.email({ email, password, callbackURL: "/home" });
       if (result.error) {
         setError(result.error.message || "Authentication failed. Please try again.");
         return;
       }
-      router.push("/dashboard");
+      router.push("/home");
       router.refresh();
     } catch {
       setError("We couldn’t reach the authentication service. Please try again.");

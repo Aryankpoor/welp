@@ -29,7 +29,7 @@ const features = [
 
 export default function LandingPage() {
   const { data: session, isPending } = authClient.useSession();
-  const workspaceHref = session ? "/dashboard" : "/sign-up";
+  const workspaceHref = session ? "/home" : "/sign-up";
 
   return (
     <main>

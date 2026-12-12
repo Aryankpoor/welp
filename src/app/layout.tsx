@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import React from "react";
 import AppNavigation from "@/app/components/AppNavigation";
+import WorkspaceShell from "@/app/components/WorkspaceShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className="dark">
       <body>
         <AppNavigation />
-        {children}
+        <WorkspaceShell>{children}</WorkspaceShell>
       </body>
     </html>
   );

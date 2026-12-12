@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import EmailTemplate from "@/app/emails/email";
 import { getSingleCustomer, getSingleInvoice, getUserBankInfo } from "@/app/db/actions";
 import { getAuthenticatedUser } from "@/lib/require-user";
+import { formatInvoiceNumber } from "@/lib/invoice-number";
 
 if (!process.env.RESEND_API_KEY) {
   throw new Error("RESEND_API_KEY is not set");
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
         const { data, error } = await resend.emails.send({
             from: "Acme <onboarding@resend.dev>",
             to: [customer.email],
-            subject: invoice.title,
+            subject: `Invoice ${formatInvoiceNumber(invoiceID)} from ${bankInfo.account_name}: ${invoice.title}`,
             react: EmailTemplate({
                 invoiceID,
                 items: parsedItems,
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
                 issuerName: bankInfo.account_name,
                 accountNumber: bankInfo.account_number,
                 currency: bankInfo.currency,
+                invoiceTitle: invoice.title,
             }),
         });
 
