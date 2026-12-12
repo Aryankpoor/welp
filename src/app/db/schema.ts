@@ -10,6 +10,9 @@ export const user = pgTable("user", {
     image: text("image"),
     createdAt: timestamp("createdAt").notNull().defaultNow(),
     updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+    nationality: text("nationality"),
+    termsAcceptedAt: timestamp("termsAcceptedAt"),
+    termsVersion: text("termsVersion"),
 });
 
 export const session = pgTable("session", {
@@ -72,8 +75,8 @@ export const customersTable = pgTable("customers", {
 export const bankInfoTable = pgTable("bank_info", {
     id: serial("id").primaryKey().notNull(),
     owner_id: text("owner_id").notNull().unique(),
-    bank_name: text("bank_name").notNull(),
-    account_number: numeric("account_number").notNull(),
+    account_information: text("account_information").notNull(),
+    upi_id: text("upi_id"),
     account_name: text("account_name").notNull(),
     created_at: timestamp("created_at").defaultNow(),
     currency: text("currency").notNull(),
