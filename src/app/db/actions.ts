@@ -1,75 +1,101 @@
 import { invoicesDB, customersDB, bankInfoDB } from ".";
-import { invoicesTable, customersTable, bankInfoTable } from './schema';
+import { invoicesTable, customersTable, bankInfoTable } from "./schema";
 import { and, desc, eq } from "drizzle-orm";
 
-//👇🏻 add a new row to the invoices table
+// Add a row to the invoices table.
 export const createInvoice = async (invoice: any) => {
-	await invoicesDB.insert(invoicesTable).values({
+  await invoicesDB.insert(invoicesTable).values({
     owner_id: invoice.user_id,
     customer_id: invoice.customer_id,
     title: invoice.title,
     items: invoice.items,
     total_amount: invoice.total_amount,
-    });
+  });
 };
 
-//👇🏻 get all user's invoices
+// Get a user's invoices.
 export const getUserInvoices = async (user_id: string) => {
-    return await invoicesDB.select().from(invoicesTable).where(eq(invoicesTable.owner_id, user_id)).orderBy(desc(invoicesTable.created_at));
+  return await invoicesDB
+    .select()
+    .from(invoicesTable)
+    .where(eq(invoicesTable.owner_id, user_id))
+    .orderBy(desc(invoicesTable.created_at));
 };
 
-//👇🏻 get single invoice
+// Get a single invoice owned by this user.
 export const getSingleInvoice = async (id: number, user_id: string) => {
-    return await invoicesDB.select().from(invoicesTable).where(and(eq(invoicesTable.id, id), eq(invoicesTable.owner_id, user_id)));
+  return await invoicesDB
+    .select()
+    .from(invoicesTable)
+    .where(and(eq(invoicesTable.id, id), eq(invoicesTable.owner_id, user_id)));
 };
 
-//👇🏻 get customers list
+// Get a user's customers.
 export const getCustomers = async (user_id: string) => {
-	return await customersDB.select().from(customersTable).where(eq(customersTable.owner_id, user_id)).orderBy(desc(customersTable.created_at));
+  return await customersDB
+    .select()
+    .from(customersTable)
+    .where(eq(customersTable.owner_id, user_id))
+    .orderBy(desc(customersTable.created_at));
 };
 
-//👇🏻 get single customer
+// Get a single customer owned by this user.
 export const getSingleCustomer = async (name: string, user_id: string) => {
-    return await customersDB.select().from(customersTable).where(and(eq(customersTable.name, name), eq(customersTable.owner_id, user_id)));
+  return await customersDB
+    .select()
+    .from(customersTable)
+    .where(and(eq(customersTable.name, name), eq(customersTable.owner_id, user_id)));
 };
 
-//👇🏻 add a new row to the customers table
+// Add a row to the customers table.
 export const addCustomer = async (customer: Customer) => {
-	await customersDB.insert(customersTable).values({
-        owner_id: customer.user_id,
-        name: customer.name,
-        email: customer.email,
-        address: customer.address,
-    });
+  await customersDB.insert(customersTable).values({
+    owner_id: customer.user_id,
+    name: customer.name,
+    email: customer.email,
+    address: customer.address,
+  });
 };
 
-//👇🏻 delete a customer
+// Delete a customer owned by this user.
 export const deleteCustomer = async (id: number, user_id: string) => {
-  await customersDB.delete(customersTable).where(and(eq(customersTable.id, id), eq(customersTable.owner_id, user_id)));
+  await customersDB
+    .delete(customersTable)
+    .where(and(eq(customersTable.id, id), eq(customersTable.owner_id, user_id)));
 };
 
-//👇🏻 get user's bank info
+// Get a user's payment information.
 export const getUserBankInfo = async (user_id: string) => {
-	return await bankInfoDB.select().from(bankInfoTable).where(eq(bankInfoTable.owner_id, user_id));
+  return await bankInfoDB
+    .select()
+    .from(bankInfoTable)
+    .where(eq(bankInfoTable.owner_id, user_id));
 };
 
-//👇🏻 update bank info table
-export const updateBankInfo = async (info: any) => {
-await bankInfoDB.insert(bankInfoTable)
+// Insert or update a user's payment information.
+export const updateBankInfo = async (info: {
+  user_id: string;
+  account_information: string;
+  upi_id: string | null;
+  account_name: string;
+  currency: string;
+}) => {
+  await bankInfoDB
+    .insert(bankInfoTable)
     .values({
-        owner_id: info.user_id,
-        bank_name: info.bank_name,
-        account_number: info.account_number,
+      owner_id: info.user_id,
+      account_information: info.account_information,
+      upi_id: info.upi_id,
+      account_name: info.account_name,
+      currency: info.currency,
+    })
+    .onConflictDoUpdate({
+      target: bankInfoTable.owner_id,
+      set: {
+        account_information: info.account_information,
+        upi_id: info.upi_id,
         account_name: info.account_name,
         currency: info.currency,
-        })
-        .onConflictDoUpdate({
-            target: bankInfoTable.owner_id,
-            set: {
-                bank_name: info.bank_name,
-                account_number: info.account_number,
-                account_name: info.account_name,
-                currency: info.currency,
-            },
-        });
+      },
+    });
 };
