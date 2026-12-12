@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "migrate": "npx drizzle-kit generate -- dotenv_config_path='.env.local'",
-    "db-create": "npx -r dotenv/config node_modules/.bin/drizzle-kit push --config drizzle.config.ts",
+    "db-create": "drizzle-kit push --config drizzle.config.ts",
     "email": "email dev --dir src/app/emails"
   },
   "dependencies": {
