@@ -9,28 +9,61 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const TERMS_VERSION = "2026-12-13";
+
 export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [nationality, setNationality] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+  const [verificationStep, setVerificationStep] = useState(false);
   const isSignUp = mode === "sign-up";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSignUp && !acceptedPolicies) {
+    if (isSignUp && !verificationStep && !acceptedPolicies) {
       setError("Please agree to the Terms of Service and acknowledge the Privacy Notice to create an account.");
       return;
     }
+
     setBusy(true);
     setError("");
+    setNotice("");
     try {
-      const result = isSignUp
-        ? await authClient.signUp.email({ name, email, password, callbackURL: "/home" })
-        : await authClient.signIn.email({ email, password, callbackURL: "/home" });
+      if (isSignUp && !verificationStep) {
+        const result = await authClient.signUp.email({
+          name,
+          email,
+          password,
+          nationality: nationality.trim(),
+          termsAcceptedAt: new Date(),
+          termsVersion: TERMS_VERSION,
+          callbackURL: "/home",
+        });
+        if (result.error) {
+          setError(result.error.message || "We couldn’t create your account. Please try again.");
+          return;
+        }
+        setVerificationStep(true);
+        setNotice("We sent a verification code to your email address.");
+        return;
+      }
+
+      if (isSignUp && verificationStep) {
+        const verified = await authClient.emailOtp.verifyEmail({ email, otp: otp.trim() });
+        if (verified.error) {
+          setError(verified.error.message || "That code could not be verified. Check it and try again.");
+          return;
+        }
+      }
+
+      const result = await authClient.signIn.email({ email, password, callbackURL: "/home" });
       if (result.error) {
         setError(result.error.message || "Authentication failed. Please try again.");
         return;
@@ -39,6 +72,27 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       router.refresh();
     } catch {
       setError("We couldn’t reach the authentication service. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendCode() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await authClient.emailOtp.sendVerificationOtp({
+        email,
+        type: "email-verification",
+      });
+      if (result.error) {
+        setError(result.error.message || "We couldn’t send a new code. Please try again.");
+        return;
+      }
+      setNotice("A new verification code has been sent.");
+    } catch {
+      setError("We couldn’t send a new code. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -61,20 +115,42 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 
       <section className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-[0_18px_60px_rgba(0,0,0,0.2)] sm:p-9">
         <p className="page-eyebrow">Your Welp workspace</p>
-        <h1 className="text-3xl font-semibold tracking-[-0.04em] text-foreground">{isSignUp ? "Create your account" : "Welcome back"}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{isSignUp ? "Set up your account and get your billing organized." : "Sign in to pick up where you left off."}</p>
-        <form onSubmit={submit} className="mt-7 space-y-5">
-          {isSignUp && <div className="space-y-2"><Label htmlFor="name">Name</Label><Input id="name" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} className="h-11 rounded-xl bg-background" /></div>}
-          <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
-          <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{isSignUp && <span className="text-xs text-muted-foreground">At least 8 characters</span>}</div><Input id="password" type="password" autoComplete={isSignUp ? "new-password" : "current-password"} minLength={8} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
-          {isSignUp && <label className="flex items-start gap-3 text-xs leading-5 text-muted-foreground"><input type="checkbox" required checked={acceptedPolicies} onChange={(event) => setAcceptedPolicies(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-foreground" /><span>I agree to the <Link href="/legal/terms" className="text-foreground underline underline-offset-4">Terms of Service</Link> and acknowledge the <Link href="/legal/privacy" className="text-foreground underline underline-offset-4">Privacy Notice</Link> and <Link href="/legal/data-retention" className="text-foreground underline underline-offset-4">Data Retention Policy</Link>.</span></label>}
-          {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
-          <Button className="h-11 w-full rounded-xl" type="submit" disabled={busy}>{busy ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}<ArrowRight className="h-4 w-4" /></Button>
-        </form>
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          {isSignUp ? "Already have an account? " : "New to Welp? "}
-          <Link className="font-semibold text-primary hover:underline" href={isSignUp ? "/sign-in" : "/sign-up"}>{isSignUp ? "Sign in" : "Create an account"}</Link>
+        <h1 className="text-3xl font-semibold tracking-[-0.04em] text-foreground">
+          {verificationStep ? "Check your email" : isSignUp ? "Create your account" : "Welcome back"}
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          {verificationStep
+            ? `Enter the verification code we sent to ${email}.`
+            : isSignUp
+              ? "Set up your account and get your billing organized."
+              : "Sign in to pick up where you left off."}
         </p>
+        <form onSubmit={submit} className="mt-7 space-y-5">
+          {isSignUp && !verificationStep && <>
+            <div className="space-y-2"><Label htmlFor="name">Name</Label><Input id="name" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
+            <div className="space-y-2"><Label htmlFor="nationality">Nationality</Label><Input id="nationality" autoComplete="country-name" required value={nationality} onChange={(event) => setNationality(event.target.value)} placeholder="e.g. India" className="h-11 rounded-xl bg-background" /></div>
+          </>}
+          {!verificationStep && <>
+            <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
+            <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{isSignUp && <span className="text-xs text-muted-foreground">At least 8 characters</span>}</div><Input id="password" type="password" autoComplete={isSignUp ? "new-password" : "current-password"} minLength={8} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
+          </>}
+          {verificationStep && <div className="space-y-2"><Label htmlFor="otp">Verification code</Label><Input id="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} className="h-11 rounded-xl bg-background tracking-[0.3em]" /></div>}
+          {isSignUp && !verificationStep && <label className="flex items-start gap-3 text-xs leading-5 text-muted-foreground"><input type="checkbox" required checked={acceptedPolicies} onChange={(event) => setAcceptedPolicies(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-foreground" /><span>I agree to the <Link href="/legal/terms" className="text-foreground underline underline-offset-4">Terms of Service</Link> and acknowledge the <Link href="/legal/privacy" className="text-foreground underline underline-offset-4">Privacy Notice</Link> and <Link href="/legal/data-retention" className="text-foreground underline underline-offset-4">Data Retention Policy</Link>.</span></label>}
+          {notice && <p role="status" className="rounded-xl border border-border bg-secondary px-3 py-2 text-sm text-muted-foreground">{notice}</p>}
+          {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
+          <Button className="h-11 w-full rounded-xl" type="submit" disabled={busy}>{busy ? "Please wait…" : verificationStep ? "Verify and continue" : isSignUp ? "Create account" : "Sign in"}<ArrowRight className="h-4 w-4" /></Button>
+        </form>
+        {verificationStep ? (
+          <div className="mt-6 flex items-center justify-between text-sm">
+            <button type="button" onClick={resendCode} disabled={busy} className="font-semibold text-primary hover:underline disabled:opacity-50">Resend code</button>
+            <button type="button" onClick={() => { setVerificationStep(false); setOtp(""); setError(""); setNotice(""); }} className="text-muted-foreground hover:text-foreground">Back</button>
+          </div>
+        ) : (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {isSignUp ? "Already have an account? " : "New to Welp? "}
+            <Link className="font-semibold text-primary hover:underline" href={isSignUp ? "/sign-in" : "/sign-up"}>{isSignUp ? "Sign in" : "Create an account"}</Link>
+          </p>
+        )}
       </section>
     </main>
   );
