@@ -51,12 +51,24 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
   },
   trustedOrigins,
+  databaseHooks: {
+    user: {
+      create: {
+        async after(createdUser) {
+          // Only send signup verification after a genuinely new user row is created.
+          await auth.api.sendVerificationOTP({
+            body: { email: createdUser.email, type: "email-verification" },
+          });
+        },
+      },
+    },
+  },
   plugins: [emailOTP({
     otpLength: 6,
     expiresIn: 300,
     allowedAttempts: 3,
     overrideDefaultEmailVerification: true,
-    sendVerificationOnSignUp: true,
+    sendVerificationOnSignUp: false,
     changeEmail: { enabled: true, verifyCurrentEmail: true },
     async sendVerificationOTP({ email, otp, type }) {
       if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY must be configured to send verification codes.");
