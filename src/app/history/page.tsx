@@ -7,9 +7,15 @@ import { useCurrentUser } from "@/lib/use-current-user"
 import { Button } from "@/components/ui/button"
 import { formatInvoiceNumber } from "@/lib/invoice-number"
 
+interface InvoiceSummary {
+  id: number
+  customer_id: string
+  total_amount: string | number
+}
+
 export default function History() {
   const { isLoaded, isSignedIn, user } = useCurrentUser()
-  const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [invoices, setInvoices] = useState<InvoiceSummary[]>([])
   const fetchInvoices = useCallback(async () => {
     try {
       const res = await fetch("/api/invoices")
