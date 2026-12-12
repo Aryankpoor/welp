@@ -1,46 +1,124 @@
-# Welp
+<div align="center">
 
-> A focused workspace for managing customers and creating, saving, and sending polished invoices.
+# Welp 🧾
 
-Welp brings everyday billing into one place. Keep customer records organized, create itemized invoices, and return to invoice history to review or resend a bill.
+### Invoicing that keeps the busywork out of the way.
 
-## What it does
+A clean workspace for customer records, itemized invoices, and the follow-up that comes with getting paid.
 
-- **Home dashboard:** Start from a dedicated landing page with direct links to the main workspace areas.
-- **Customer records:** Add, review, and manage the people and organizations you bill.
-- **Itemized invoices:** Include named line items, quantities, rates, and a clearly presented total.
-- **Invoice history:** Reopen saved invoices and manage them from one place.
-- **Download and email:** Preview and download invoices, or email a formatted invoice to its recipient.
-- **Account settings:** Maintain account and payment details used in the billing workflow.
-- **Authentication:** Sign in with Better Auth using email and password.
+[Open Welp](https://welp.co.in) · [View source](https://github.com/Aryankpoor/welp)
 
-## Interface
+</div>
 
-Welp has a dark, high-contrast interface with crisp edges and a persistent left sidebar. The home page provides a quick starting point, and in-app dialogs provide feedback for important actions.
+---
 
-## Built with
+## The idea
 
-- [Next.js](https://nextjs.org/) 14 and React
-- TypeScript and Tailwind CSS
-- [Better Auth](https://www.better-auth.com/)
-- [Neon](https://neon.tech/) Postgres and [Drizzle ORM](https://orm.drizzle.team/)
-- React Email and Resend for invoice email delivery
+Small businesses, independent makers, and freelancers often end up stitching billing together from spreadsheets, notes, and old email threads. Welp brings the recurring parts of that workflow together: remember who you bill, describe what you did, produce a readable invoice, and find it again later.
 
-## Data and authentication
+The goal is a workspace that feels focused. A user should be able to move from the home page to a customer or invoice without hunting through menus, and an invoice should be understandable both on screen and in the recipient's inbox.
 
-Welp stores application data in PostgreSQL. Drizzle provides the schema and database access layer; Better Auth stores authentication users and sessions in the same database. Customer and invoice records are associated with their owning account.
+## A tour of the workspace
 
-## Run locally
+### Home
 
-1. Install dependencies: `npm install`.
-2. Create `.env.local` with the values listed in `.env.example`.
-3. Apply the database schema: `npm run db-create`.
-4. Start the development server: `npm run dev`.
-5. Open [http://localhost:3000](http://localhost:3000).
+After signing in, users land on a dedicated home page rather than being dropped into invoice creation. It acts as a launch point into the workspace's main areas. A persistent, fixed left sidebar keeps those destinations available while moving around the app.
 
-Never commit local environment files or production secrets. Configure deployment variables in your hosting provider and set Better Auth's public URL to the deployment's origin.
+### Customers
 
-## Project
+Customer records keep the information needed for repeat billing together. Users can add and review customer details, then select an existing customer while preparing an invoice instead of entering the same information repeatedly.
 
-- Live application: [welp.co.in](https://welp.co.in)
-- Source code: [github.com/Aryankpoor/welp](https://github.com/Aryankpoor/welp)
+### Invoices
+
+The invoice workflow collects a title, a customer, and line items. Each line item has a name, quantity, and rate; the interface presents the line values and total in a clear hierarchy. Saved invoices remain available in the invoice history for later review.
+
+From there, an invoice can be previewed, downloaded, or sent by email. The email delivery is designed to include a formatted invoice for the recipient rather than a plain-text summary.
+
+### Settings
+
+Account settings provide a place for account details and the billing information used on invoices. Keep this information current so newly prepared invoices carry the right sender details.
+
+### Interaction details
+
+The interface uses a dark, high-contrast visual system with square corners and restrained borders. Important actions provide in-app dialog or status feedback instead of default browser alert boxes. The navigation is intentionally persistent and non-collapsible so the workspace stays predictable.
+
+## Typical workflow
+
+1. Create an account or sign in at [welp.co.in](https://welp.co.in).
+2. Add the customer you are billing, including the details needed for the invoice.
+3. Open invoice creation and select that customer.
+4. Add a title and one or more named line items with quantities and rates.
+5. Review the invoice and its calculated total.
+6. Save it, download a copy, or email it to the customer.
+7. Find the saved invoice later in the invoice history.
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Web application | Next.js 14, React 18, TypeScript |
+| Authentication | Better Auth |
+| Relational database | Neon Postgres |
+| Schema and queries | Drizzle ORM |
+| UI styling | Tailwind CSS, Radix UI |
+| Email templates | React Email |
+| Email delivery | Resend |
+| Hosting | Vercel and Netlify deployments |
+
+The application uses Better Auth for email-and-password accounts and sessions. Drizzle defines and queries the PostgreSQL data stored in Neon. Keeping auth and application data on the same database platform simplifies the server-side data layer while the hosting platform serves the Next.js app.
+
+## Run it locally
+
+### Requirements
+
+- Node.js version specified in `.nvmrc`
+- npm
+- A Neon PostgreSQL database
+- Authentication and email environment values for the features you want to run
+
+### Setup
+
+```bash
+git clone https://github.com/Aryankpoor/welp.git
+cd welp
+npm install
+```
+
+Create a local `.env.local` using the variable names documented in `.env.example`. Set the database connection, Better Auth secret and public URL, plus email delivery configuration. Never commit this file or paste production secrets into source control.
+
+Apply the schema and start the app:
+
+```bash
+npm run db-create
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+For a production build:
+
+```bash
+npm run build
+npm start
+```
+
+### Deployment notes
+
+Welp can be deployed to Vercel or Netlify. Configure the required environment variables in each provider's project settings. The Better Auth public URL must match the origin used for that deployment; if the application is served from more than one domain, list the trusted origins in the corresponding environment configuration. Use the appropriate Neon pooled connection for runtime and the direct connection when a migration workflow requires it.
+
+## Data and privacy
+
+Customer and invoice information is workspace data. Treat database credentials, Better Auth secrets, and email provider keys as secrets: store them in local environment files and deployment settings, never in commits. Test with dummy customer and bank details when experimenting.
+
+## Current scope
+
+Welp focuses on customer organization and invoice preparation, storage, download, and email delivery. Payment collection through a connected payment processor is a separate capability and should not be assumed to be enabled simply because sender payment details can appear on an invoice.
+
+## Contributing
+
+Issues and pull requests are welcome. For a useful bug report, include the steps to reproduce, the expected behavior, and the actual behavior. Remove real customer information, credentials, and other private data from screenshots and logs.
+
+## Links
+
+- **Live app:** [welp.co.in](https://welp.co.in)
+- **Repository:** [Aryankpoor/welp](https://github.com/Aryankpoor/welp)
