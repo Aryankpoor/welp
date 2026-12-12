@@ -155,9 +155,11 @@ export default function LandingPage() {
       <footer className="border-t border-border bg-background">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p><span className="font-semibold text-foreground">welp.</span> A calmer way to invoice.</p>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a href="/legal/terms" className="transition hover:text-foreground">Terms</a>
+            <a href="/legal/privacy" className="transition hover:text-foreground">Privacy</a>
+            <a href="/legal/data-retention" className="transition hover:text-foreground">Data retention</a>
             <a href="https://github.com/Aryankpoor/welp" target="_blank" rel="noreferrer" className="transition hover:text-foreground">GitHub</a>
-            <span>Made for independent work</span>
           </div>
         </div>
         <Analytics />
