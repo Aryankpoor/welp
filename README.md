@@ -32,7 +32,9 @@ Customer records keep the information needed for repeat billing together. Users 
 
 The invoice workflow collects a title, a customer, and line items. Each line item has a name, quantity, and rate; the interface presents the line values and total in a clear hierarchy. Saved invoices remain available in the invoice history for later review.
 
-From there, an invoice can be previewed, downloaded, or sent by email. The email delivery is designed to include a formatted invoice for the recipient rather than a plain-text summary.
+From there, an invoice can be previewed, downloaded, or sent by email. The email delivery includes a formatted invoice rather than a plain-text summary. Eligible creators who selected India, saved a UPI ID, and invoice in INR can add a manual UPI payment page with a QR code and a suggested expiry.
+
+Recipients can open the UPI app or scan the QR, upload up to five JPG, PNG, WEBP, or PDF proof files (10 MB each), and mark that they completed payment. Proof uploads use short-lived presigned URLs to a private Cloudflare R2 bucket. The invoice creator sees link access, the customer's claim, and the attached files, then must independently verify their bank or UPI account and mark the invoice paid or delayed. A payment-link expiry is informational: the link remains usable after it passes.
 
 ### Settings
 
@@ -63,6 +65,8 @@ The interface uses a dark, high-contrast visual system with square corners and r
 | UI styling | Tailwind CSS, Radix UI |
 | Email templates | React Email |
 | Email delivery | Resend |
+| Private proof-file storage | Cloudflare R2 (S3-compatible API) |
+| Payment QR | `qrcode` |
 | Hosting | Vercel and Netlify deployments |
 
 The application uses Better Auth for email-and-password accounts and sessions. Drizzle defines and queries the PostgreSQL data stored in Neon. Keeping auth and application data on the same database platform simplifies the server-side data layer while the hosting platform serves the Next.js app.
@@ -108,11 +112,15 @@ Welp can be deployed to Vercel or Netlify. Configure the required environment va
 
 ## Data and privacy
 
-Customer and invoice information is workspace data. Treat database credentials, Better Auth secrets, and email provider keys as secrets: store them in local environment files and deployment settings, never in commits. Test with dummy customer and bank details when experimenting.
+Customer, invoice, UPI, and proof information is workspace data. Treat database credentials, Better Auth secrets, R2 keys, and email provider keys as secrets: store them in local environment files and deployment settings, never in commits. Test with dummy customer, bank, and proof details when experimenting. Proof files are private and are only retrieved through invoice-owner checked routes. The current product does not yet provide automatic proof expiry; see [Data Retention](https://welp.co.in/legal/data-retention) before uploading real evidence.
 
 ## Current scope
 
-Welp focuses on customer organization and invoice preparation, storage, download, and email delivery. Payment collection through a connected payment processor is a separate capability and should not be assumed to be enabled simply because sender payment details can appear on an invoice.
+Welp supports manual UPI payment instructions for eligible Indian creators. It does not use a payment gateway, collect a transaction fee, receive or settle funds, or verify bank transfers. Creator nationality is self-declared. Payment-link visits and customer-submitted proofs are signals only, not proof that funds arrived. Automated proof analysis and user-configurable retention controls are not available yet.
+
+## Cloudflare R2 setup
+
+Create a **private Standard** bucket and an API token scoped to that bucket with object read/write permissions. Add the values in `.env.example` to your local `.env.local` and to the production environment variables for each hosting provider. Configure the bucket CORS rule for your app origins so browser uploads can use the short-lived signed `PUT` URLs. Full instructions and the CORS JSON are in [`docs/r2-setup.md`](docs/r2-setup.md).
 
 ## Contributing
 

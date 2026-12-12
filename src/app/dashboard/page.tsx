@@ -38,6 +38,9 @@ export default function Dashboard() {
   const [itemName, setItemName] = useState<string>("")
   const [customers, setCustomers] = useState([])
   const [bankInfoExists, setBankInfoExists] = useState<boolean>(false)
+  const [upiAvailable, setUpiAvailable] = useState(false)
+  const [enableUpi, setEnableUpi] = useState(false)
+  const [paymentExpiryDays, setPaymentExpiryDays] = useState("7")
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const router = useRouter()
 
@@ -47,6 +50,7 @@ export default function Dashboard() {
       const data = await response.json()
       if (data?.bankInfo[0]) {
         setBankInfoExists(true)
+        setUpiAvailable(user?.nationality?.trim().toLowerCase() === "india" && Boolean(data.bankInfo[0].upi_id) && data.bankInfo[0].currency === "₹")
       }
     } catch (err) {
       console.error(err)
@@ -108,6 +112,8 @@ export default function Dashboard() {
           title: invoiceTitle,
           items: itemList,
           total: getTotalAmount(),
+          enableUpi,
+          paymentExpiryDays,
         }),
       })
       const data = await res.json()
@@ -169,6 +175,16 @@ export default function Dashboard() {
                     </p>
                   )}
                 </div>
+
+                {upiAvailable && (
+                  <section className="border border-border bg-background p-5">
+                    <label className="flex items-start gap-3">
+                      <input type="checkbox" checked={enableUpi} onChange={(event) => setEnableUpi(event.target.checked)} className="mt-1 h-4 w-4 accent-foreground" />
+                      <span><span className="block text-sm font-medium">Add a UPI payment link</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Customers can open a UPI app, scan a QR code, and send payment directly to your UPI ID. Welp does not process or verify the transfer.</span></span>
+                    </label>
+                    {enableUpi && <div className="mt-4 max-w-xs space-y-2"><Label htmlFor="paymentExpiryDays">Suggested link expiry</Label><select id="paymentExpiryDays" value={paymentExpiryDays} onChange={(event) => setPaymentExpiryDays(event.target.value)} className="h-11 w-full border border-input bg-background px-3 text-sm"><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="never">No expiry</option></select><p className="text-xs leading-5 text-muted-foreground">After this date, the link remains usable. The sender can still verify and record a late payment.</p></div>}
+                  </section>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="title">What’s this invoice for?</Label>

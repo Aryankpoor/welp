@@ -30,6 +30,9 @@ export async function POST(req: NextRequest) {
     }
 
     const parsedItems = JSON.parse(invoice.items);
+    const hasUpiPaymentLink = user.nationality?.trim().toLowerCase() === "india" && Boolean(bankInfo.upi_id) && bankInfo.currency === "₹" && Boolean(invoice.payment_token);
+    const publicBaseUrl = (process.env.WELP_APP_URL || req.nextUrl.origin).replace(/\/+$/, "");
+    const paymentUrl = hasUpiPaymentLink ? `${publicBaseUrl}/pay/${invoice.payment_token}` : null;
     const { data, error } = await resend.emails.send({
       from: fromEmail,
       to: [customer.email],
@@ -40,9 +43,11 @@ export async function POST(req: NextRequest) {
         amount: Number(invoice.total_amount),
         issuerName: bankInfo.account_name,
         accountInformation: bankInfo.account_information,
-        upiId: user.nationality?.toLowerCase() === "india" ? bankInfo.upi_id : null,
+        upiId: hasUpiPaymentLink ? bankInfo.upi_id : null,
         currency: bankInfo.currency,
         invoiceTitle: invoice.title,
+        paymentUrl,
+        paymentLinkExpiresAt: invoice.payment_link_expires_at,
       }),
     });
 

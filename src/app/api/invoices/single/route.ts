@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSingleInvoice } from "@/app/db/actions";
+import { getInvoiceProofs, getSingleInvoice } from "@/app/db/actions";
 import { getAuthenticatedUser } from "@/lib/require-user";
 
 export async function GET(req: NextRequest) {
@@ -10,7 +10,12 @@ export async function GET(req: NextRequest) {
     
 	try {
 		const invoice = await getSingleInvoice(Number(invoiceID), user.id);
-        return NextResponse.json({ message: "Inovice retrieved successfully!", invoice }, { status: 200 });
+        const proofs = invoice[0] ? await getInvoiceProofs(invoice[0].id) : [];
+        return NextResponse.json({
+          message: "Invoice retrieved successfully!",
+          invoice,
+          proofs: proofs.filter((proof) => proof.uploaded).map(({ id, file_name, content_type, file_size, created_at }) => ({ id, file_name, content_type, file_size, created_at })),
+        }, { status: 200 });
 	} catch (err) {
 		return NextResponse.json(
 			{ message: "An error occurred", err },

@@ -60,6 +60,25 @@ export const invoicesTable = pgTable("invoices", {
     items: text("items").notNull(),
     created_at: timestamp("created_at").defaultNow(),
     total_amount: numeric("total_amount").notNull(),
+    // Public payment links use a random token instead of the sequential invoice id.
+    payment_token: text("payment_token").unique(),
+    payment_status: text("payment_status").notNull().default("unpaid"),
+    payment_link_expires_at: timestamp("payment_link_expires_at"),
+    payment_link_accessed_at: timestamp("payment_link_accessed_at"),
+    customer_marked_paid_at: timestamp("customer_marked_paid_at"),
+    payment_paid_at: timestamp("payment_paid_at"),
+    payment_status_updated_at: timestamp("payment_status_updated_at"),
+});
+
+export const paymentProofsTable = pgTable("payment_proofs", {
+    id: serial("id").primaryKey().notNull(),
+    invoice_id: integer("invoice_id").notNull().references(() => invoicesTable.id, { onDelete: "cascade" }),
+    object_key: text("object_key").notNull().unique(),
+    file_name: text("file_name").notNull(),
+    content_type: text("content_type").notNull(),
+    file_size: integer("file_size").notNull(),
+    uploaded: boolean("uploaded").notNull().default(false),
+    created_at: timestamp("created_at").notNull().defaultNow(),
 });
 
 

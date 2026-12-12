@@ -1,16 +1,21 @@
 import { invoicesDB, customersDB, bankInfoDB } from ".";
-import { invoicesTable, customersTable, bankInfoTable } from "./schema";
-import { and, desc, eq } from "drizzle-orm";
+import { invoicesTable, customersTable, bankInfoTable, paymentProofsTable, user } from "./schema";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 
 // Add a row to the invoices table.
 export const createInvoice = async (invoice: any) => {
-  await invoicesDB.insert(invoicesTable).values({
+  const [created] = await invoicesDB.insert(invoicesTable).values({
     owner_id: invoice.user_id,
     customer_id: invoice.customer_id,
     title: invoice.title,
     items: invoice.items,
     total_amount: invoice.total_amount,
-  });
+    payment_token: invoice.enable_upi ? randomUUID() : null,
+    payment_status: "unpaid",
+    payment_link_expires_at: invoice.enable_upi && invoice.payment_link_expires_at ? invoice.payment_link_expires_at : null,
+  }).returning({ id: invoicesTable.id, payment_token: invoicesTable.payment_token });
+  return created;
 };
 
 // Get a user's invoices.
@@ -28,6 +33,66 @@ export const getSingleInvoice = async (id: number, user_id: string) => {
     .select()
     .from(invoicesTable)
     .where(and(eq(invoicesTable.id, id), eq(invoicesTable.owner_id, user_id)));
+};
+
+export const getInvoiceByPaymentToken = async (token: string) => {
+  const [invoice] = await invoicesDB.select().from(invoicesTable).where(eq(invoicesTable.payment_token, token)).limit(1);
+  return invoice;
+};
+
+export const markPaymentLinkAccessed = async (token: string) => {
+  await invoicesDB.update(invoicesTable)
+    .set({ payment_link_accessed_at: new Date() })
+    .where(and(eq(invoicesTable.payment_token, token), isNull(invoicesTable.payment_link_accessed_at)));
+};
+
+export const getInvoiceProofs = async (invoice_id: number) => invoicesDB
+  .select()
+  .from(paymentProofsTable)
+  .where(eq(paymentProofsTable.invoice_id, invoice_id))
+  .orderBy(asc(paymentProofsTable.created_at));
+
+export const getInvoiceProof = async (proof_id: number, invoice_id: number) => {
+  const [proof] = await invoicesDB.select().from(paymentProofsTable)
+    .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)))
+    .limit(1);
+  return proof;
+};
+
+export const createInvoiceProof = async (proof: {
+  invoice_id: number; object_key: string; file_name: string; content_type: string; file_size: number;
+}) => {
+  const [created] = await invoicesDB.insert(paymentProofsTable).values(proof).returning();
+  return created;
+};
+
+export const finalizeInvoiceProofUpload = async (proof_id: number, invoice_id: number, object_key: string) => {
+  const [proof] = await invoicesDB.update(paymentProofsTable)
+    .set({ object_key, uploaded: true })
+    .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)))
+    .returning();
+  return proof;
+};
+
+export const deleteInvoiceProof = async (proof_id: number, invoice_id: number) => {
+  await invoicesDB.delete(paymentProofsTable)
+    .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)));
+};
+
+export const setInvoicePaymentStatus = async (invoice_id: number, owner_id: string, status: "paid" | "delayed") => {
+  const [updated] = await invoicesDB.update(invoicesTable)
+    .set({ payment_status: status, payment_status_updated_at: new Date(), payment_paid_at: status === "paid" ? new Date() : null })
+    .where(and(eq(invoicesTable.id, invoice_id), eq(invoicesTable.owner_id, owner_id)))
+    .returning();
+  return updated;
+};
+
+export const markCustomerPaymentClaimed = async (token: string) => {
+  const [updated] = await invoicesDB.update(invoicesTable)
+    .set({ payment_status: "customer_claimed", customer_marked_paid_at: new Date(), payment_status_updated_at: new Date() })
+    .where(eq(invoicesTable.payment_token, token))
+    .returning();
+  return updated;
 };
 
 // Get a user's customers.
@@ -70,6 +135,11 @@ export const getUserBankInfo = async (user_id: string) => {
     .select()
     .from(bankInfoTable)
     .where(eq(bankInfoTable.owner_id, user_id));
+};
+
+export const getUserNationality = async (user_id: string) => {
+  const [profile] = await invoicesDB.select({ nationality: user.nationality }).from(user).where(eq(user.id, user_id)).limit(1);
+  return profile?.nationality ?? null;
 };
 
 // Insert or update a user's payment information.

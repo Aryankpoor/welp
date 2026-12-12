@@ -1,4 +1,4 @@
-import { createInvoice, getCustomers, getUserInvoices } from "@/app/db/actions";
+import { createInvoice, getCustomers, getUserBankInfo, getUserInvoices } from "@/app/db/actions";
 import { getAuthenticatedUser } from "@/lib/require-user";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -17,13 +17,28 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedUser(req.headers);
   if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
-  const { customer, title, items, total } = await req.json();
-  if (!customer || !title || !Array.isArray(items) || !Number.isFinite(Number(total))) return NextResponse.json({ message: "Missing or invalid invoice details" }, { status: 400 });
+  const { customer, title, items, total, enableUpi, paymentExpiryDays } = await req.json();
+  if (!customer || typeof title !== "string" || !title.trim() || title.length > 200 || !Array.isArray(items) || !items.length || items.length > 100 || !Number.isFinite(Number(total)) || Number(total) <= 0) return NextResponse.json({ message: "Missing or invalid invoice details" }, { status: 400 });
   try {
     const customers = await getCustomers(user.id);
     if (!customers.some((entry) => entry.name === customer)) return NextResponse.json({ message: "Customer not found" }, { status: 404 });
-    await createInvoice({ user_id: user.id, customer_id: customer, title, total_amount: total, items: JSON.stringify(items) });
-    return NextResponse.json({ message: "New Invoice Created!" }, { status: 201 });
+    const [paymentInfo] = await getUserBankInfo(user.id);
+    const canUseUpi = user.nationality?.trim().toLowerCase() === "india" && Boolean(paymentInfo?.upi_id) && paymentInfo?.currency === "₹";
+    const selectedExpiry = paymentExpiryDays === "never" ? null : Number(paymentExpiryDays);
+    if (enableUpi && (!canUseUpi || (selectedExpiry !== null && ![3, 7, 14, 30, 90].includes(selectedExpiry)))) {
+      return NextResponse.json({ message: "Set India as your nationality, add a UPI ID, and use INR before enabling UPI payments." }, { status: 400 });
+    }
+    const expiresAt = enableUpi && selectedExpiry !== null ? new Date(Date.now() + selectedExpiry * 24 * 60 * 60 * 1000) : null;
+    const invoice = await createInvoice({
+      user_id: user.id,
+      customer_id: customer,
+      title: title.trim(),
+      total_amount: String(total),
+      items: JSON.stringify(items),
+      enable_upi: Boolean(enableUpi),
+      payment_link_expires_at: expiresAt,
+    });
+    return NextResponse.json({ message: "New Invoice Created!", invoiceId: invoice.id }, { status: 201 });
   } catch (error) {
     console.error("Failed to create invoice", error);
     return NextResponse.json({ message: "An error occurred" }, { status: 500 });
