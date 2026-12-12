@@ -63,8 +63,8 @@ export function generateStaticParams() {
   return Object.keys(documents).map((document) => ({ document }));
 }
 
-export default async function LegalDocumentPage({ params }: { params: Promise<{ document: string }> }) {
-  const { document } = await params;
+export default function LegalDocumentPage({ params }: { params: { document: string } }) {
+  const { document } = params;
   if (!(document in documents)) notFound();
   const page = documents[document as keyof typeof documents];
   return (
