@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useCallback, useEffect, useState } from "react"
 import { useCurrentUser } from "@/lib/use-current-user"
+import { authClient } from "@/lib/auth-client"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -27,6 +28,13 @@ export default function Component() {
     currency: "",
   })
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [profileName, setProfileName] = useState("")
+  const [profileNationality, setProfileNationality] = useState("")
+  const [newEmail, setNewEmail] = useState("")
+  const [currentEmailOtp, setCurrentEmailOtp] = useState("")
+  const [newEmailOtp, setNewEmailOtp] = useState("")
+  const [emailChangeStep, setEmailChangeStep] = useState<"idle" | "current" | "new">("idle")
+  const [profileBusy, setProfileBusy] = useState(false)
 
   const fetchBankInfo = useCallback(async () => {
     try {
@@ -49,8 +57,73 @@ export default function Component() {
   }, [])
 
   useEffect(() => {
-    if (user) void fetchBankInfo()
+    if (user) {
+      void fetchBankInfo()
+      setProfileName(user.name || "")
+      setProfileNationality(user.nationality || "")
+    }
   }, [user, fetchBankInfo])
+
+  const saveProfile = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setProfileBusy(true)
+    try {
+      const result = await authClient.updateUser({ name: profileName.trim(), nationality: profileNationality })
+      if (result.error) throw new Error(result.error.message || "Profile could not be updated.")
+      setFeedback({ title: "Profile updated", message: "Your name and nationality have been saved." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t update profile", message: error instanceof Error ? error.message : "Please try again." })
+    } finally {
+      setProfileBusy(false)
+    }
+  }
+
+  const requestCurrentEmailCode = async () => {
+    setProfileBusy(true)
+    try {
+      const result = await authClient.emailOtp.sendVerificationOtp({ email: user!.email, type: "email-verification" })
+      if (result.error) throw new Error(result.error.message || "Could not send a code.")
+      setEmailChangeStep("current")
+      setFeedback({ title: "Check your current email", message: "We sent a verification code to your current address." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t send verification code", message: error instanceof Error ? error.message : "Please try again." })
+    } finally {
+      setProfileBusy(false)
+    }
+  }
+
+  const continueEmailChange = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setProfileBusy(true)
+    try {
+      const result = await authClient.emailOtp.requestEmailChange({ newEmail: newEmail.trim(), otp: currentEmailOtp.trim() })
+      if (result.error) throw new Error(result.error.message || "Could not verify your current email.")
+      setEmailChangeStep("new")
+      setFeedback({ title: "Verify your new email", message: "We sent a code to the new address." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t request email change", message: error instanceof Error ? error.message : "Please try again." })
+    } finally {
+      setProfileBusy(false)
+    }
+  }
+
+  const finishEmailChange = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setProfileBusy(true)
+    try {
+      const result = await authClient.emailOtp.changeEmail({ newEmail: newEmail.trim(), otp: newEmailOtp.trim() })
+      if (result.error) throw new Error(result.error.message || "Could not verify the new email.")
+      setNewEmail("")
+      setCurrentEmailOtp("")
+      setNewEmailOtp("")
+      setEmailChangeStep("idle")
+      setFeedback({ title: "Email updated", message: "Your new email address is now on your account." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t update email", message: error instanceof Error ? error.message : "Please try again." })
+    } finally {
+      setProfileBusy(false)
+    }
+  }
 
   const handleUpdateBankInfo = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | { target: { name: string; value: string } },
@@ -93,6 +166,31 @@ export default function Component() {
         <h1 className="page-title">Payment details</h1>
         <p className="page-description">Set the payment information that appears on your invoices.</p>
       </header>
+      <Card className="surface-panel mb-6 overflow-hidden">
+        <CardHeader><CardTitle className="text-xl tracking-tight">Profile</CardTitle><CardDescription>Manage the name, nationality, and email on your Welp account.</CardDescription></CardHeader>
+        <CardContent className="grid gap-8 lg:grid-cols-2">
+          <form onSubmit={saveProfile} className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="profileName">Name</Label><Input id="profileName" value={profileName} onChange={(event) => setProfileName(event.target.value)} required maxLength={120} /></div>
+            <div className="space-y-2"><Label htmlFor="profileNationality">Nationality</Label>
+              <Select value={profileNationality} onValueChange={setProfileNationality}>
+                <SelectTrigger id="profileNationality"><SelectValue placeholder="Select your nationality" /></SelectTrigger>
+                <SelectContent>{["India","United States","Canada","United Kingdom","Australia","New Zealand","Singapore","United Arab Emirates","Japan","Germany","France","Italy","Spain","Netherlands","Ireland","Switzerland","Sweden","Norway","Denmark","Finland","Poland","Portugal","Brazil","Mexico","South Africa","Nigeria","Kenya","Indonesia","Malaysia","Thailand","Philippines","Bangladesh","Nepal","Sri Lanka","Pakistan","Turkey"].map((country) => <SelectItem key={country} value={country}>{country}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <PulsatingButton type="submit" disabled={profileBusy} className="rounded-xl">{profileBusy ? "Saving…" : "Save profile"}</PulsatingButton>
+          </form>
+          <div className="space-y-4">
+            <div className="space-y-1"><p className="text-sm font-medium">Current email</p><p className="text-sm text-muted-foreground">{user?.email}</p></div>
+            {emailChangeStep === "idle" ? (
+              <div className="space-y-3"><Label htmlFor="newEmail">New email address</Label><Input id="newEmail" type="email" autoComplete="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="you@example.com" /><PulsatingButton type="button" disabled={profileBusy || !newEmail.includes("@")} onClick={requestCurrentEmailCode} className="rounded-xl">{profileBusy ? "Please wait…" : "Change email"}</PulsatingButton></div>
+            ) : emailChangeStep === "current" ? (
+              <form onSubmit={continueEmailChange} className="space-y-3"><p className="text-sm text-muted-foreground">Enter the code sent to your current email before we send a code to {newEmail}.</p><Label htmlFor="currentEmailOtp">Current email code</Label><Input id="currentEmailOtp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={currentEmailOtp} onChange={(event) => setCurrentEmailOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} /><PulsatingButton type="submit" disabled={profileBusy} className="rounded-xl">{profileBusy ? "Please wait…" : "Verify current email"}</PulsatingButton></form>
+            ) : (
+              <form onSubmit={finishEmailChange} className="space-y-3"><p className="text-sm text-muted-foreground">Enter the code sent to {newEmail} to finish changing your email.</p><Label htmlFor="newEmailOtp">New email code</Label><Input id="newEmailOtp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={newEmailOtp} onChange={(event) => setNewEmailOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} /><PulsatingButton type="submit" disabled={profileBusy} className="rounded-xl">{profileBusy ? "Please wait…" : "Verify new email"}</PulsatingButton></form>
+            )}
+          </div>
+        </CardContent>
+      </Card>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_0.85fr]">
         <Card className="surface-panel overflow-hidden">
           <CardHeader>
