@@ -14,14 +14,15 @@ interface Props {
   items: Item[]
   amount: number
   issuerName: string
-  accountNumber: string
+  accountInformation: string
+  upiId?: string | null
   currency: string
   invoiceTitle?: string
 }
 
 const money = (value: number, currency: string) => `${currency}${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-export default function EmailTemplate({ invoiceID, items, amount, issuerName, accountNumber, currency, invoiceTitle }: Props) {
+export default function EmailTemplate({ invoiceID, items, amount, issuerName, accountInformation, upiId, currency, invoiceTitle }: Props) {
   const invoiceNumber = formatInvoiceNumber(invoiceID)
   const cell = { padding: "14px 12px", borderBottom: "1px solid #ededed", fontSize: "13px", lineHeight: "20px" }
   const headingCell = { ...cell, color: "#777777", fontSize: "10px", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" as const }
@@ -67,8 +68,8 @@ export default function EmailTemplate({ invoiceID, items, amount, issuerName, ac
             </tr></tbody></table>
 
             <Section style={{ marginTop: "20px", padding: "18px 20px", border: "1px solid #e5e5e5", backgroundColor: "#fafafa" }}>
-              <Text style={{ margin: 0, color: "#777777", fontSize: "10px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" }}>Payment details</Text>
-              <Text style={{ margin: "10px 0 0", color: "#222222", fontSize: "13px", lineHeight: "21px" }}>Account name: {issuerName}<br />Account number: {accountNumber}</Text>
+              <Text style={{ margin: 0, color: "#777777", fontSize: "10px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" }}>Payment information</Text>
+              <Text style={{ margin: "10px 0 0", color: "#222222", fontSize: "13px", lineHeight: "21px", whiteSpace: "pre-wrap" }}>{accountInformation || "Please contact the invoice issuer for payment instructions."}{upiId ? <><br />UPI ID: {upiId}</> : null}</Text>
             </Section>
             <Text style={{ margin: "28px 0 0", color: "#888888", fontSize: "11px", lineHeight: "18px" }}>Please contact {issuerName} if you have any questions about this invoice.</Text>
           </Section>
