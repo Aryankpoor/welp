@@ -10,6 +10,7 @@ import {
     Text
   } from "@react-email/components";
   import { Tailwind } from "@react-email/tailwind";
+  import { formatInvoiceNumber } from "@/lib/invoice-number";
   
   interface Props {
       invoiceID: string;
@@ -21,6 +22,7 @@ import {
   }
   
   interface Item {
+      name: string;
       cost: number;
       quantity: number;
       price: number;
@@ -46,7 +48,7 @@ import {
                                   Purchase Invoice from {issuerName}
                               </Heading>
                               <Text className="text-black text-[14px] leading-[24px]">
-                                  Invoice No: INV0{invoiceID}
+                                  Invoice No: {formatInvoiceNumber(invoiceID)}
                               </Text>
                               <Heading as="h3" className="text-black text-[18px] font-bold mt-[24px]">
                                   Payment Details:
@@ -57,22 +59,17 @@ import {
                               <Text className="text-black text-[14px] leading-[24px]">
                                   Account Number: {accountNumber}
                               </Text>
-                              <Text className="text-black text-[14px] leading-[24px]">
-                                  Total Amount: {currency}{amount}
-                              </Text>
                               <Hr className="border border-solid border-[#eaeaea] my-[26px] mx-0 w-full" />
                               <Heading as="h3" className="text-black text-[18px] font-bold mt-[24px]">
-                                  Items:
+                                  Invoice items
                               </Heading>
-                              {Array.isArray(items) ? items.map((item, index) => (
-                                  <Text key={index} className="text-black text-[14px] leading-[24px]">
-                                      {item.cost} x {item.quantity} = {item.price}
-                                  </Text>
-                              )) : (
-                                  <Text className="text-black text-[14px] leading-[24px]">
-                                      No items available
-                                  </Text>
-                              )}
+                              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
+                                <thead><tr style={{ borderBottom: "1px solid #e5e7eb", textAlign: "left", color: "#6b7280" }}><th style={{ padding: "10px 6px" }}>Item</th><th style={{ padding: "10px 6px", textAlign: "right" }}>Unit cost</th><th style={{ padding: "10px 6px", textAlign: "right" }}>Qty</th><th style={{ padding: "10px 6px", textAlign: "right" }}>Amount</th></tr></thead>
+                                <tbody>{items.map((item, index) => <tr key={index} style={{ borderBottom: "1px solid #f0f0f0" }}><td style={{ padding: "12px 6px" }}>{item.name || "Item"}</td><td style={{ padding: "12px 6px", textAlign: "right" }}>{currency}{Number(item.cost).toFixed(2)}</td><td style={{ padding: "12px 6px", textAlign: "right" }}>{item.quantity}</td><td style={{ padding: "12px 6px", textAlign: "right" }}>{currency}{Number(item.price ?? item.cost * item.quantity).toFixed(2)}</td></tr>)}</tbody>
+                              </table>
+                              <Text className="text-black text-[16px] leading-[24px] text-right font-bold">
+                                  Total due: {currency}{Number(amount).toFixed(2)}
+                              </Text>
                           </Section>
                       </Container>
                   </Body>
