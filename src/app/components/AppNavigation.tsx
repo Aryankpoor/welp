@@ -103,7 +103,7 @@ export default function AppNavigation() {
             <Button asChild size="sm" className="rounded-full px-4">
               <Link href="/sign-up">Get started</Link>
             </Button>
-          ) : null
+          ) : null}
         </div>
       </div>
 
