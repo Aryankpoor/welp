@@ -52,6 +52,9 @@ export const auth = betterAuth({
   },
   trustedOrigins,
   plugins: [emailOTP({
+    otpLength: 6,
+    expiresIn: 300,
+    allowedAttempts: 3,
     overrideDefaultEmailVerification: true,
     sendVerificationOnSignUp: true,
     changeEmail: { enabled: true, verifyCurrentEmail: true },
