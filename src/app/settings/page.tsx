@@ -173,7 +173,7 @@ export default function Component() {
             <div className="space-y-2"><Label htmlFor="profileName">Name</Label><Input id="profileName" value={profileName} onChange={(event) => setProfileName(event.target.value)} required maxLength={120} /></div>
             <div className="space-y-2"><Label htmlFor="profileNationality">Nationality</Label>
               <Select value={profileNationality} onValueChange={setProfileNationality}>
-                <SelectTrigger id="profileNationality"><SelectValue placeholder="Select your nationality" /></SelectTrigger>
+                <SelectTrigger id="profileNationality"><SelectValue placeholder="Change your nationality" /></SelectTrigger>
                 <SelectContent>{["India","United States","Canada","United Kingdom","Australia","New Zealand","Singapore","United Arab Emirates","Japan","Germany","France","Italy","Spain","Netherlands","Ireland","Switzerland","Sweden","Norway","Denmark","Finland","Poland","Portugal","Brazil","Mexico","South Africa","Nigeria","Kenya","Indonesia","Malaysia","Thailand","Philippines","Bangladesh","Nepal","Sri Lanka","Pakistan","Turkey"].map((country) => <SelectItem key={country} value={country}>{country}</SelectItem>)}</SelectContent>
               </Select>
             </div>
