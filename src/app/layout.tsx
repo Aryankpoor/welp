@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import { PT_Sans } from "next/font/google";
 import React from "react";
 import AppNavigation from "@/app/components/AppNavigation";
 import "./globals.css";
-
-const font = PT_Sans({ weight: ["400", "700"], subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Welp — Invoicing made simple",
@@ -13,11 +10,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={font.className}>
+    <html lang="en" className="dark">
+      <body>
         <AppNavigation />
-        <br />
-        <br />
         {children}
       </body>
     </html>

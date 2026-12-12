@@ -74,29 +74,27 @@ export default function Component() {
   }
 
   return (
-    <div className="container mx-auto py-8">
-      <Card className="max-w-2xl mx-auto">
+    <main className="workspace-page">
+      <header className="mb-8"><p className="page-eyebrow">Your workspace</p><h1 className="page-title">Payment details</h1><p className="page-description">Set the payment information that appears on your invoices.</p></header>
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_0.85fr]">
+        <Card className="surface-panel overflow-hidden">
         <CardHeader>
-          <CardTitle>Bank Information</CardTitle>
-          <CardDescription>Update your bank account information</CardDescription>
+          <CardTitle className="text-xl tracking-tight">Bank information</CardTitle>
+          <CardDescription>These details are printed on every invoice you create.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-6">
             {bankInfo.account_name && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Current Bank Information</CardTitle>
+              <Card className="rounded-xl border-border bg-muted/40 shadow-none">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Currently saved</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <dt className="font-medium">Account Name:</dt>
-                    <dd>{bankInfo.account_name}</dd>
-                    <dt className="font-medium">Account Number:</dt>
-                    <dd>{bankInfo.account_number}</dd>
-                    <dt className="font-medium">Bank Name:</dt>
-                    <dd>{bankInfo.bank_name}</dd>
-                    <dt className="font-medium">Currency:</dt>
-                    <dd>{bankInfo.currency}</dd>
+                  <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 text-sm">
+                    <dt className="text-muted-foreground">Account name</dt><dd className="text-right font-medium">{bankInfo.account_name}</dd>
+                    <dt className="text-muted-foreground">Account number</dt><dd className="text-right font-medium">{bankInfo.account_number}</dd>
+                    <dt className="text-muted-foreground">Bank</dt><dd className="text-right font-medium">{bankInfo.bank_name}</dd>
+                    <dt className="text-muted-foreground">Currency</dt><dd className="text-right font-medium">{bankInfo.currency}</dd>
                   </dl>
                 </CardContent>
               </Card>
@@ -110,6 +108,7 @@ export default function Component() {
                   value={inputBankInfo.accountName}
                   onChange={handleUpdateBankInfo}
                   required
+                  className="h-11 rounded-xl"
                 />
               </div>
               <div className="space-y-2">
@@ -121,6 +120,7 @@ export default function Component() {
                   value={inputBankInfo.accountNumber}
                   onChange={handleUpdateBankInfo}
                   required
+                  className="h-11 rounded-xl"
                 />
               </div>
               <div className="space-y-2">
@@ -131,12 +131,13 @@ export default function Component() {
                   value={inputBankInfo.bankName}
                   onChange={handleUpdateBankInfo}
                   required
+                  className="h-11 rounded-xl"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="currency">Currency</Label>
                 <Select name="currency" value={inputBankInfo.currency} onValueChange={(value) => handleUpdateBankInfo({ target: { name: 'currency', value } })}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 rounded-xl">
                     <SelectValue placeholder="Select currency" />
                   </SelectTrigger>
                   <SelectContent>
@@ -151,8 +152,8 @@ export default function Component() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex justify-end">
-                <PulsatingButton type="submit" className="w-full sm:w-auto">
+              <div className="flex justify-end border-t pt-4">
+                <PulsatingButton type="submit" className="w-full rounded-xl sm:w-auto">
                   Update Bank Info
                 </PulsatingButton>
               </div>
@@ -160,6 +161,8 @@ export default function Component() {
           </div>
         </CardContent>
       </Card>
-    </div>
+      <aside className="surface-panel p-6 sm:p-7"><p className="page-eyebrow">A small note</p><h2 className="text-lg font-semibold">Ready for the next invoice</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Welp adds these payment details to your invoice preview, alongside the customer and line items you choose.</p><div className="mt-6 rounded-lg border border-border bg-muted/40 p-5"><p className="text-sm font-medium">Your details stay in your workspace</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Only update the account details you want customers to use for payment.</p></div></aside>
+      </div>
+    </main>
   )
 }

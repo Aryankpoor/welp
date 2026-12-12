@@ -8,21 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import SearchableSelect from "@/components/ui/searchable-select"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CardContent } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -144,29 +130,27 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="container mx-auto py-8">
-      <main className="min-h-[90vh]">
+    <main className="workspace-page">
+      <header className="mb-8">
+        <p className="page-eyebrow">Your workspace</p>
+        <h1 className="page-title">Create an invoice</h1>
+        <p className="page-description">Put the details together now. You’ll be able to review everything before sending.</p>
+      </header>
+      <div className="min-h-[60vh]">
         {!bankInfoExists ? (
-          <Card className="mx-auto max-w-md">
-            <CardHeader>
-              <CardTitle>Welcome!</CardTitle>
-              <CardDescription>
-                Please add your bank information to start using the application.
-              </CardDescription>
-            </CardHeader>
-            <CardFooter>
-              <Button asChild className="w-full">
-                <Link href="/settings">Add Bank Info</Link>
-              </Button>
-            </CardFooter>
-          </Card>
+          <section className="surface-panel mx-auto max-w-xl p-7 sm:p-10">
+            <span className="brand-mark mb-6">✦</span>
+            <p className="page-eyebrow">One quick setup</p>
+            <h2 className="text-2xl font-semibold tracking-tight">Add your payment details</h2>
+            <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Your bank information appears on invoices so customers know where to send payment. You can update it any time.</p>
+            <Button asChild className="mt-6 rounded-xl"><Link href="/settings">Set up bank information</Link></Button>
+          </section>
         ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Add New Invoice</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form className="space-y-6" onSubmit={handleFormSubmit}>
+          <section className="surface-panel overflow-hidden">
+            <div className="grid lg:grid-cols-[1fr_300px]">
+            <CardContent className="p-5 sm:p-8">
+              <form className="space-y-7" onSubmit={handleFormSubmit}>
+                <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="customer">Customer</Label>
                   {customers.length > 0 ? (
@@ -184,18 +168,21 @@ export default function Dashboard() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
+                  <Label htmlFor="title">What’s this invoice for?</Label>
                   <Input
                     id="title"
                     required
                     value={invoiceTitle}
                     onChange={(e) => setInvoiceTitle(e.target.value)}
+                    placeholder="e.g. Website redesign"
+                    className="h-11 rounded-xl"
                   />
                 </div>
+                </div>
 
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Items List</h3>
-                  <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+                <div className="space-y-4 rounded-2xl bg-muted/50 p-4 sm:p-5">
+                  <div><h3 className="font-semibold">Line items</h3><p className="mt-1 text-sm text-muted-foreground">Add the work or products included in this invoice.</p></div>
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="space-y-2">
                       <Label htmlFor="itemName">Name</Label>
                       <Input
@@ -203,6 +190,7 @@ export default function Dashboard() {
                         value={itemName}
                         onChange={(e) => setItemName(e.target.value)}
                         placeholder="Item name"
+                        className="h-11 rounded-xl bg-background"
                       />
                     </div>
                     <div className="space-y-2">
@@ -213,6 +201,7 @@ export default function Dashboard() {
                         value={itemCost}
                         onChange={(e) => setItemCost(Number(e.target.value))}
                         placeholder="Cost"
+                        className="h-11 rounded-xl bg-background"
                       />
                     </div>
                     <div className="space-y-2">
@@ -223,6 +212,7 @@ export default function Dashboard() {
                         value={itemQuantity}
                         onChange={(e) => setItemQuantity(Number(e.target.value))}
                         placeholder="Quantity"
+                        className="h-11 rounded-xl bg-background"
                       />
                     </div>
                     <div className="space-y-2">
@@ -233,18 +223,18 @@ export default function Dashboard() {
                       />
                     </div>
                   </div>
-                  <Button type="button" onClick={handleAddItem}>
-                    Add Item
+                  <Button type="button" variant="secondary" onClick={handleAddItem} className="rounded-xl">
+                    Add line item
                   </Button>
                 </div>
 
-                <Table>
+                <div className="overflow-hidden rounded-xl border"><Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Cost</TableHead>
                       <TableHead>Quantity</TableHead>
-                      <TableHead>Price</TableHead>
+                      <TableHead className="text-right">Price</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -253,20 +243,29 @@ export default function Dashboard() {
                         <TableCell>{item.name}</TableCell>
                         <TableCell>{item.cost.toLocaleString("en-US")}</TableCell>
                         <TableCell>{item.quantity}</TableCell>
-                        <TableCell>{item.price.toLocaleString("en-US")}</TableCell>
+                        <TableCell className="text-right">{item.price.toLocaleString("en-US")}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </Table></div>
 
-                <Button type="submit" className="w-full">
-                  Save & Preview Invoice
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-5">
+                <p className="text-sm text-muted-foreground">You can review the finished invoice before sending.</p>
+                <Button type="submit" className="rounded-xl px-6">
+                  Save &amp; preview invoice
                 </Button>
+                </div>
               </form>
             </CardContent>
-          </Card>
+            <aside className="border-t bg-muted/40 p-6 lg:border-l lg:border-t-0">
+              <p className="page-eyebrow">Invoice summary</p><h2 className="text-lg font-semibold">A quick check</h2>
+              <div className="mt-6 space-y-4 text-sm"><div className="flex justify-between gap-3"><span className="text-muted-foreground">Customer</span><span className="max-w-[150px] truncate font-medium">{customer || "Not selected"}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Line items</span><span className="font-medium">{itemList.length}</span></div><div className="border-t pt-4"><div className="flex items-end justify-between gap-3"><span className="text-muted-foreground">Total</span><span className="text-2xl font-semibold tabular-nums">{getTotalAmount().toLocaleString("en-US")}</span></div></div></div>
+              <p className="mt-6 rounded-lg border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">Your saved bank details will be included on the invoice preview.</p>
+            </aside>
+            </div>
+          </section>
         )}
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }
