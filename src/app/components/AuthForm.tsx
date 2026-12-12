@@ -38,6 +38,21 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     setNotice("");
     try {
       if (isSignUp && !verificationStep) {
+        const emailCheckResponse = await fetch("/api/auth/signup-email-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const emailCheck = await emailCheckResponse.json();
+        if (!emailCheckResponse.ok) {
+          setError(emailCheck.message || "We couldn’t check this email. Please try again.");
+          return;
+        }
+        if (emailCheck.exists) {
+          setError("An account with this email already exists, please sign in.");
+          return;
+        }
+
         const result = await authClient.signUp.email({
           name,
           email,
