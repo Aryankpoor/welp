@@ -257,10 +257,10 @@ export default function Dashboard() {
                 </div>
               </form>
             </CardContent>
-            <aside className="border-t bg-[#f7f5ff] p-6 dark:bg-muted/30 lg:border-l lg:border-t-0">
+            <aside className="border-t bg-muted/40 p-6 lg:border-l lg:border-t-0">
               <p className="page-eyebrow">Invoice summary</p><h2 className="text-lg font-semibold">A quick check</h2>
               <div className="mt-6 space-y-4 text-sm"><div className="flex justify-between gap-3"><span className="text-muted-foreground">Customer</span><span className="max-w-[150px] truncate font-medium">{customer || "Not selected"}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Line items</span><span className="font-medium">{itemList.length}</span></div><div className="border-t pt-4"><div className="flex items-end justify-between gap-3"><span className="text-muted-foreground">Total</span><span className="text-2xl font-semibold tabular-nums">{getTotalAmount().toLocaleString("en-US")}</span></div></div></div>
-              <p className="mt-6 rounded-xl border border-primary/10 bg-white/70 p-3 text-xs leading-5 text-muted-foreground dark:bg-background/50">Your saved bank details will be included on the invoice preview.</p>
+              <p className="mt-6 rounded-lg border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">Your saved bank details will be included on the invoice preview.</p>
             </aside>
             </div>
           </section>

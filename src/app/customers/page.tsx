@@ -172,7 +172,7 @@ export default function Component() {
         <Card className="surface-panel overflow-hidden">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-xl tracking-tight">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f3ed] text-[#377c5a]"><Users className="h-4 w-4" /></span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-foreground"><Users className="h-4 w-4" /></span>
               Your customers
             </CardTitle>
             <CardDescription>{customers.length} saved {customers.length === 1 ? "customer" : "customers"}</CardDescription>

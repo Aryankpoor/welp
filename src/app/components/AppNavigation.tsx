@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, FilePlus2, Github, ReceiptText, Settings2, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, FilePlus2, Github, Moon, ReceiptText, Settings2, Sun, Users } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 
@@ -29,9 +30,26 @@ export default function AppNavigation() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const isHome = pathname === "/";
   const isAuthPage = pathname.startsWith("/sign-");
   const showProductLinks = Boolean(session) && !isHome && !isAuthPage;
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("welp-theme");
+    const nextTheme = savedTheme === "light" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.classList.toggle("light", nextTheme === "light");
+    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    window.localStorage.setItem("welp-theme", nextTheme);
+    document.documentElement.classList.toggle("light", nextTheme === "light");
+    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+  }
 
   async function signOut() {
     await authClient.signOut();
@@ -62,6 +80,9 @@ export default function AppNavigation() {
         ) : <div className="flex-1" />}
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground">
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </Button>
           <a
             href="https://github.com/Aryankpoor/welp"
             target="_blank"

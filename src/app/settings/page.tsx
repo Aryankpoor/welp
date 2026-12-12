@@ -85,7 +85,7 @@ export default function Component() {
         <CardContent>
           <div className="grid gap-6">
             {bankInfo.account_name && (
-              <Card className="rounded-2xl border-primary/10 bg-primary/[0.035] shadow-none">
+              <Card className="rounded-xl border-border bg-muted/40 shadow-none">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base">Currently saved</CardTitle>
                 </CardHeader>
@@ -161,7 +161,7 @@ export default function Component() {
           </div>
         </CardContent>
       </Card>
-      <aside className="surface-panel p-6 sm:p-7"><p className="page-eyebrow">A small note</p><h2 className="text-lg font-semibold">Ready for the next invoice</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Welp adds these payment details to your invoice preview, alongside the customer and line items you choose.</p><div className="mt-6 rounded-2xl bg-[#f7f5ff] p-5 dark:bg-muted/30"><p className="text-sm font-medium">Your details stay in your workspace</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Only update the account details you want customers to use for payment.</p></div></aside>
+      <aside className="surface-panel p-6 sm:p-7"><p className="page-eyebrow">A small note</p><h2 className="text-lg font-semibold">Ready for the next invoice</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Welp adds these payment details to your invoice preview, alongside the customer and line items you choose.</p><div className="mt-6 rounded-lg border border-border bg-muted/40 p-5"><p className="text-sm font-medium">Your details stay in your workspace</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Only update the account details you want customers to use for payment.</p></div></aside>
       </div>
     </main>
   )

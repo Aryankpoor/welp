@@ -40,23 +40,21 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   }
 
   return (
-    <main className="mx-auto grid min-h-[calc(100vh-76px)] max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_0.82fr] lg:px-8">
-      <aside className="relative hidden min-h-[570px] overflow-hidden rounded-[2rem] bg-[#24263b] p-10 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-24 -top-20 h-72 w-72 rounded-full bg-[#7668dc]/35 blur-3xl" />
-        <div className="absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-[#eaa77c]/20 blur-3xl" />
+    <main className="relative mx-auto grid min-h-[calc(100vh-72px)] max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_0.82fr] lg:px-8">
+      <aside className="auth-aside relative hidden min-h-[570px] overflow-hidden rounded-xl border border-border p-10 text-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="relative">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-[#c9c3ff]"><ReceiptText className="h-6 w-6" /></span>
-          <p className="mt-10 text-xs font-bold uppercase tracking-[0.17em] text-[#c9c3ff]">Your work, well organized</p>
+          <span className="flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-secondary text-foreground"><ReceiptText className="h-6 w-6" /></span>
+          <p className="mt-10 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Your work, well organized</p>
           <h2 className="mt-4 max-w-md text-4xl font-semibold leading-tight tracking-[-0.045em]">A little more room to focus on the work.</h2>
-          <p className="mt-4 max-w-sm text-sm leading-7 text-white/70">Create invoices, keep customer details close, and make billing feel like a smaller part of your day.</p>
+          <p className="mt-4 max-w-sm text-sm leading-7 text-muted-foreground">Create invoices, keep customer details close, and make billing feel like a smaller part of your day.</p>
         </div>
-        <div className="relative space-y-3 text-sm text-white/80">
-          {["A clear place for every customer", "Invoices you can preview and send", "A workspace that stays yours"].map((item) => <p key={item} className="flex items-center gap-2.5"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[#b9e4d1]"><Check className="h-3 w-3" /></span>{item}</p>)}
+        <div className="relative space-y-3 text-sm text-muted-foreground">
+          {["A clear place for every customer", "Invoices you can preview and send", "A workspace that stays yours"].map((item) => <p key={item} className="flex items-center gap-2.5"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-secondary text-accent"><Check className="h-3 w-3" /></span>{item}</p>)}
         </div>
-        <p className="relative text-xs text-white/45">Simple tools for independent work.</p>
+        <p className="relative text-xs text-muted-foreground">Simple tools for independent work.</p>
       </aside>
 
-      <section className="mx-auto w-full max-w-md rounded-[1.75rem] border border-border/80 bg-card p-6 shadow-[0_18px_60px_rgba(40,35,20,0.08)] sm:p-9">
+      <section className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-[0_18px_60px_rgba(0,0,0,0.2)] sm:p-9">
         <p className="page-eyebrow">Your Welp workspace</p>
         <h1 className="text-3xl font-semibold tracking-[-0.04em] text-foreground">{isSignUp ? "Create your account" : "Welcome back"}</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{isSignUp ? "Set up your account and get your billing organized." : "Sign in to pick up where you left off."}</p>
