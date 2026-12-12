@@ -99,14 +99,11 @@ export default function AppNavigation() {
               <span className="hidden max-w-36 truncate text-sm text-muted-foreground lg:inline">{session.user.name || session.user.email}</span>
               <Button variant="outline" size="sm" onClick={signOut}>Sign out</Button>
             </>
-          ) : (
-            <>
-              {!isAuthPage && <Link href="/sign-in" className="hidden rounded-full px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-secondary sm:inline-flex">Sign in</Link>}
-              <Button asChild size="sm" className="rounded-full px-4">
-                <Link href={isAuthPage ? "/sign-in" : "/sign-up"}>{isAuthPage ? "Sign in" : "Get started"}</Link>
-              </Button>
-            </>
-          )}
+          ) : !isAuthPage ? (
+            <Button asChild size="sm" className="rounded-full px-4">
+              <Link href="/sign-up">Get started</Link>
+            </Button>
+          ) : null
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import PulsatingButton from "@/components/ui/pulsating-button"
+import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
 
 export default function Component() {
   const { isLoaded, isSignedIn, user } = useCurrentUser()
@@ -22,6 +23,7 @@ export default function Component() {
     bankName: "",
     currency: "",
   })
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
 
   const fetchBankInfo = useCallback(async () => {
     try {
@@ -60,12 +62,12 @@ export default function Component() {
         },
       })
       const data = await response.json()
-      if (data) {
-        alert(data.message)
-        fetchBankInfo()
-      }
+      if (!response.ok) throw new Error(data.message || "Your payment details could not be saved.")
+      setFeedback({ title: "Payment details saved", message: data.message || "Your details will appear on invoices you create." })
+      fetchBankInfo()
     } catch (err) {
       console.error(err)
+      setFeedback({ kind: "error", title: "Couldn’t save payment details", message: err instanceof Error ? err.message : "Please try again in a moment." })
     }
   }
 
@@ -163,6 +165,7 @@ export default function Component() {
       </Card>
       <aside className="surface-panel p-6 sm:p-7"><p className="page-eyebrow">A small note</p><h2 className="text-lg font-semibold">Ready for the next invoice</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Welp adds these payment details to your invoice preview, alongside the customer and line items you choose.</p><div className="mt-6 rounded-lg border border-border bg-muted/40 p-5"><p className="text-sm font-medium">Your details stay in your workspace</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Only update the account details you want customers to use for payment.</p></div></aside>
       </div>
+      <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />
     </main>
   )
 }

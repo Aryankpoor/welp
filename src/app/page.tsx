@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
 import { Analytics } from "@vercel/analytics/react";
 import { ArrowRight, ArrowUpRight, Check, CircleDollarSign, FileText, Mail, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,9 @@ const features = [
 ];
 
 export default function LandingPage() {
+  const { data: session, isPending } = authClient.useSession();
+  const workspaceHref = session ? "/dashboard" : "/sign-up";
+
   return (
     <main>
       <section className="hero-wash overflow-hidden">
@@ -42,7 +48,7 @@ export default function LandingPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="h-12 rounded-lg px-6 text-sm">
-                <Link href="/sign-up">Create your workspace <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                <Link href={workspaceHref}>{isPending ? "Loading workspace…" : session ? "Go to your workspace" : "Create your workspace"} <ArrowRight className="ml-1 h-4 w-4" /></Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-12 rounded-lg border-border bg-transparent px-6 text-sm">
                 <a href="#features">See what you can do</a>
@@ -115,7 +121,7 @@ export default function LandingPage() {
             <p className="page-eyebrow">Simple by design</p>
             <h2 className="text-balance text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl">From details to done in a few clear steps.</h2>
             <p className="mt-4 text-base leading-7 text-muted-foreground">Set up your workspace once. After that, creating an invoice is just the details that change.</p>
-            <Button asChild className="mt-7 rounded-full px-5"><Link href="/sign-up">Make your first invoice <ArrowRight className="h-4 w-4" /></Link></Button>
+            <Button asChild className="mt-7 rounded-full px-5"><Link href={workspaceHref}>{session ? "Go to your workspace" : "Create your workspace"} <ArrowRight className="h-4 w-4" /></Link></Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             {[
@@ -151,7 +157,6 @@ export default function LandingPage() {
           <p><span className="font-semibold text-foreground">welp.</span> A calmer way to invoice.</p>
           <div className="flex items-center gap-5">
             <a href="https://github.com/Aryankpoor/welp" target="_blank" rel="noreferrer" className="transition hover:text-foreground">GitHub</a>
-            <Link href="/sign-in" className="transition hover:text-foreground">Sign in</Link>
             <span>Made for independent work</span>
           </div>
         </div>

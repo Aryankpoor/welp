@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Loader2, Trash2, UserPlus, Users } from "lucide-react"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
 
 interface Customer {
   id: string
@@ -25,7 +25,7 @@ export default function Component() {
   const [customerAddress, setCustomerAddress] = useState("")
   const [loading, setLoading] = useState(false)
   const [customers, setCustomers] = useState<Customer[]>([])
-  const [alert, setAlert] = useState<{ type: 'success' | 'error', message: string } | null>(null)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
 
   const fetchCustomers = useCallback(async () => {
     try {
@@ -34,7 +34,7 @@ export default function Component() {
       setCustomers(data.customers)
     } catch (err) {
       console.error("Failed to fetch customers:", err)
-      setAlert({ type: 'error', message: 'Failed to fetch customers. Please try again.' })
+      setFeedback({ kind: "error", title: "Couldn’t load customers", message: "Please try again in a moment." })
     }
   }, [user])
 
@@ -60,14 +60,15 @@ export default function Component() {
         },
       })
       const data = await response.json()
-      setAlert({ type: 'success', message: data.message })
+      if (!response.ok) throw new Error(data.message || "Customer could not be added.")
+      setFeedback({ title: "Customer added", message: data.message || "The customer is ready to use on your invoices." })
       setCustomerName("")
       setCustomerEmail("")
       setCustomerAddress("")
       fetchCustomers()
     } catch (err) {
       console.error("Failed to create customer:", err)
-      setAlert({ type: 'error', message: 'Failed to create customer. Please try again.' })
+      setFeedback({ kind: "error", title: "Couldn’t add customer", message: err instanceof Error ? err.message : "Please try again in a moment." })
     } finally {
       setLoading(false)
     }
@@ -82,11 +83,12 @@ export default function Component() {
         },
       })
       const data = await response.json()
-      setAlert({ type: 'success', message: data.message })
+      if (!response.ok) throw new Error(data.message || "Customer could not be deleted.")
+      setFeedback({ title: "Customer removed", message: data.message || "The customer was removed from your list." })
       fetchCustomers()
     } catch (err) {
       console.error("Failed to delete customer:", err)
-      setAlert({ type: 'error', message: 'Customer deletion is not available yet!' })
+      setFeedback({ kind: "error", title: "Couldn’t remove customer", message: err instanceof Error ? err.message : "Please try again in a moment." })
     }
   }
 
@@ -111,15 +113,6 @@ export default function Component() {
             <CardDescription>Add their billing details once, then choose them when you create an invoice.</CardDescription>
           </CardHeader>
           <CardContent>
-            {alert && (
-              <Alert 
-                variant={alert.type === 'error' ? "destructive" : "default"} 
-                className={`mb-6 rounded-xl ${alert.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : ''}`}
-              >
-                <AlertTitle>{alert.type === 'error' ? "Error" : "Success"}</AlertTitle>
-                <AlertDescription>{alert.message}</AlertDescription>
-              </Alert>
-            )}
             <form onSubmit={createCustomer} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="customerName">Customer&apos;s Name</Label>
@@ -214,6 +207,7 @@ export default function Component() {
           </CardContent>
         </Card>
       </div>
+      <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />
     </main>
   )
 }

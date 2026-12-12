@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Loader2 } from "lucide-react"
+import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
 
 interface Item {
   id: string
@@ -37,6 +38,7 @@ export default function Dashboard() {
   const [itemName, setItemName] = useState<string>("")
   const [customers, setCustomers] = useState([])
   const [bankInfoExists, setBankInfoExists] = useState<boolean>(false)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
   const router = useRouter()
 
   const fetchBankInfo = useCallback(async () => {
@@ -109,10 +111,11 @@ export default function Dashboard() {
         }),
       })
       const data = await res.json()
-      alert(data.message)
-      router.push("/history")
+      if (!res.ok) throw new Error(data.message || "The invoice could not be created.")
+      setFeedback({ title: "Invoice created", message: data.message || "Your invoice is ready to review." })
     } catch (err) {
       console.log(err)
+      setFeedback({ kind: "error", title: "Couldn’t create invoice", message: err instanceof Error ? err.message : "Please check your details and try again." })
     }
   }
 
@@ -266,6 +269,15 @@ export default function Dashboard() {
           </section>
         )}
       </div>
+      <FeedbackDialog
+        feedback={feedback}
+        actionLabel={feedback?.kind === "error" ? "Close" : "View invoices"}
+        onClose={() => {
+          const shouldNavigate = feedback?.kind !== "error"
+          setFeedback(null)
+          if (shouldNavigate) router.push("/history")
+        }}
+      />
     </main>
   )
 }

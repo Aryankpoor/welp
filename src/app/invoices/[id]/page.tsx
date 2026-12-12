@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Download, Send } from "lucide-react"
 import Link from "next/link"
+import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
 
 interface Customer {
   name: string
@@ -47,6 +48,7 @@ export default function Invoices() {
   const [bankInfo, setBankInfo] = useState<BankInfo | undefined>()
   const [invoice, setInvoice] = useState<Invoice | undefined>()
   const [disabled, setDisabled] = useState<boolean>(false)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
   const name = searchParams.get("customer") as string
   const contentRef = useRef<HTMLDivElement>(null)
   const reactToPrintFn = useReactToPrint({ contentRef })
@@ -91,12 +93,13 @@ export default function Invoices() {
         }),
       })
       const response = await request.json()
+      if (!request.ok) throw new Error(response.message || "The invoice could not be sent.")
       setDisabled(false)
-      alert(response.message)
+      setFeedback({ title: "Invoice sent", message: response.message || "Your invoice email has been sent to the customer." })
     } catch (err) {
       console.error(err)
       setDisabled(false)
-      alert("Failed to send invoice. Please try again.")
+      setFeedback({ kind: "error", title: "Couldn’t send invoice", message: err instanceof Error ? err.message : "Please try again in a moment." })
     }
   }
 
@@ -131,6 +134,7 @@ export default function Invoices() {
           <div className="flex justify-end border-t border-slate-200 pt-6"><div className="min-w-56"><p className="flex justify-between gap-8 text-sm text-slate-500"><span>Total due</span><span>{bankInfo?.currency}{invoice?.total_amount ? Number(invoice.total_amount).toLocaleString() : ""}</span></p><p className="mt-3 flex justify-between gap-8 text-xl font-semibold"><span>Total</span><span>{bankInfo?.currency}{invoice?.total_amount ? Number(invoice.total_amount).toLocaleString() : ""}</span></p></div></div>
         </CardContent>
       </Card>
+      <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />
     </main>
   )
 }
