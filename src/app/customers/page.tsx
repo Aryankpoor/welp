@@ -99,21 +99,22 @@ export default function Component() {
   }
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="grid gap-8 md:grid-cols-2">
-        <Card className="md:col-span-1">
+    <main className="workspace-page">
+      <header className="mb-8"><p className="page-eyebrow">Your workspace</p><h1 className="page-title">Customers</h1><p className="page-description">Keep the people you work with close at hand.</p></header>
+      <div className="grid items-start gap-6 xl:grid-cols-[0.8fr_1.2fr]">
+        <Card className="surface-panel overflow-hidden">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold flex items-center gap-2">
-              <UserPlus className="w-6 h-6" />
-              Add New Customer
+            <CardTitle className="flex items-center gap-2 text-xl tracking-tight">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserPlus className="h-4 w-4" /></span>
+              Add a customer
             </CardTitle>
-            <CardDescription>Enter customer details to add them to your list</CardDescription>
+            <CardDescription>Add their billing details once, then choose them when you create an invoice.</CardDescription>
           </CardHeader>
           <CardContent>
             {alert && (
               <Alert 
                 variant={alert.type === 'error' ? "destructive" : "default"} 
-                className={`mb-6 ${alert.type === 'success' ? 'bg-green-100 border-green-500 text-green-800' : ''}`}
+                className={`mb-6 rounded-xl ${alert.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : ''}`}
               >
                 <AlertTitle>{alert.type === 'error' ? "Error" : "Success"}</AlertTitle>
                 <AlertDescription>{alert.message}</AlertDescription>
@@ -128,6 +129,7 @@ export default function Component() {
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Enter customer name"
                   required
+                  className="h-11 rounded-xl"
                 />
               </div>
               <div className="space-y-2">
@@ -139,6 +141,7 @@ export default function Component() {
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   placeholder="Enter email address of customer"
                   required
+                  className="h-11 rounded-xl"
                 />
               </div>
               <div className="space-y-2">
@@ -149,9 +152,10 @@ export default function Component() {
                   onChange={(e) => setCustomerAddress(e.target.value)}
                   placeholder="Enter customer's billing address"
                   required
+                  className="min-h-24 rounded-xl"
                 />
               </div>
-              <Button type="submit" disabled={loading} className="w-full">
+              <Button type="submit" disabled={loading} className="w-full rounded-xl">
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -165,16 +169,16 @@ export default function Component() {
           </CardContent>
         </Card>
 
-        <Card className="md:col-span-1">
+        <Card className="surface-panel overflow-hidden">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold flex items-center gap-2">
-              <Users className="w-6 h-6" />
-              Customer List
+            <CardTitle className="flex items-center gap-2 text-xl tracking-tight">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f3ed] text-[#377c5a]"><Users className="h-4 w-4" /></span>
+              Your customers
             </CardTitle>
-            <CardDescription>View and manage your customers</CardDescription>
+            <CardDescription>{customers.length} saved {customers.length === 1 ? "customer" : "customers"}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -192,8 +196,9 @@ export default function Component() {
                       <TableCell>{customer.address}</TableCell>
                       <TableCell className="text-right">
                         <Button
-                          variant="destructive"
-                          size="sm"
+                          variant="ghost"
+                          size="icon"
+                          className="rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => deleteCustomer(customer.id)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -202,12 +207,13 @@ export default function Component() {
                       </TableCell>
                     </TableRow>
                   ))}
+                  {customers.length === 0 && <TableRow><TableCell colSpan={4} className="py-12 text-center text-sm text-muted-foreground">Your customer list is empty. Add your first customer to get started.</TableCell></TableRow>}
                 </TableBody>
               </Table>
             </div>
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   )
 }

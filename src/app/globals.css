@@ -1,133 +1,146 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import url('https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Fira+Sans+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
-.UserButton {
-  color: white;
-}
-
-
-
 
 @layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: 42 36% 97%;
+    --foreground: 225 22% 17%;
     --card: 0 0% 100%;
-    --card-foreground: 224 71.4% 4.1%;
+    --card-foreground: 225 22% 17%;
     --popover: 0 0% 100%;
-    --popover-foreground: 224 71.4% 4.1%;
-    --primary: 220.9 39.3% 11%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 220 14.3% 95.9%;
-    --secondary-foreground: 220.9 39.3% 11%;
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 46.1%;
-    --accent: 220 14.3% 95.9%;
-    --accent-foreground: 220.9 39.3% 11%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 224 71.4% 4.1%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
+    --popover-foreground: 225 22% 17%;
+    --primary: 247 62% 57%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 27% 93%;
+    --secondary-foreground: 225 22% 22%;
+    --muted: 42 22% 94%;
+    --muted-foreground: 220 10% 47%;
+    --accent: 33 62% 92%;
+    --accent-foreground: 25 60% 29%;
+    --destructive: 0 70% 53%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 37 18% 87%;
+    --input: 37 18% 84%;
+    --ring: 247 62% 57%;
+    --chart-1: 247 62% 57%;
+    --chart-2: 161 43% 42%;
+    --chart-3: 29 84% 65%;
+    --chart-4: 203 54% 59%;
+    --chart-5: 331 53% 65%;
+    --radius: 1rem;
   }
+
   .dark {
-    --background: 224 71.4% 4.1%;
-    --foreground: 210 20% 98%;
-    --card: 224 71.4% 4.1%;
-    --card-foreground: 210 20% 98%;
-    --popover: 224 71.4% 4.1%;
-    --popover-foreground: 210 20% 98%;
-    --primary: 210 20% 98%;
-    --primary-foreground: 220.9 39.3% 11%;
-    --secondary: 215 27.9% 16.9%;
-    --secondary-foreground: 210 20% 98%;
-    --muted: 215 27.9% 16.9%;
-    --muted-foreground: 217.9 10.6% 64.9%;
-    --accent: 215 27.9% 16.9%;
-    --accent-foreground: 210 20% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 215 27.9% 16.9%;
-    --input: 215 27.9% 16.9%;
-    --ring: 216 12.2% 83.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --background: 226 24% 10%;
+    --foreground: 40 30% 94%;
+    --card: 225 22% 14%;
+    --card-foreground: 40 30% 94%;
+    --popover: 225 22% 14%;
+    --popover-foreground: 40 30% 94%;
+    --primary: 246 82% 75%;
+    --primary-foreground: 230 25% 12%;
+    --secondary: 225 18% 20%;
+    --secondary-foreground: 40 30% 94%;
+    --muted: 225 18% 20%;
+    --muted-foreground: 220 12% 69%;
+    --accent: 227 18% 22%;
+    --accent-foreground: 40 30% 94%;
+    --destructive: 0 58% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 16% 25%;
+    --input: 225 16% 25%;
+    --ring: 246 82% 75%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
   }
 }
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: 'Poppins', sans-serif;
+
+@layer components {
+  .workspace-page {
+    @apply mx-auto w-full max-w-7xl px-4 pb-16 pt-10 sm:px-6 lg:px-8;
+  }
+
+  .page-eyebrow {
+    @apply mb-2 text-xs font-bold uppercase tracking-[0.16em] text-primary;
+  }
+
+  .page-title {
+    @apply text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl;
+  }
+
+  .page-description {
+    @apply mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base;
+  }
+
+  .surface-panel {
+    @apply rounded-2xl border bg-card text-card-foreground shadow-[0_10px_35px_rgba(40,35,20,0.045)];
+  }
 }
 
-
-.card, option, textarea, input {
-  color: black; 
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid hsl(var(--border) / 0.72);
+  background: hsl(var(--background) / 0.88);
+  backdrop-filter: blur(16px);
 }
 
-.name {
-  color: #ffffff;
-}
-
-.infobank {
-  color: #0a0a0a;
-}
-
-select {
-  color: #0a0a0a;
-}
-
-.ttable {
+.site-header-inner {
   display: flex;
-  flex-direction: column;
+  min-height: 76px;
   align-items: center;
-  margin-left: 20px;
-  margin-right: 20px;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 0 1.5rem;
 }
 
-.t-body {
-  display: flex;
-  width: 100%;
+.brand-mark {
+  display: inline-flex;
+  width: 2.4rem;
+  height: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.85rem;
+  color: white;
+  background: linear-gradient(145deg, #7869eb, #5749c5);
+  box-shadow: 0 5px 14px rgba(87, 73, 197, 0.2);
 }
 
-.dev {
-  text-align: center;
+.hero-wash {
+  background:
+    radial-gradient(ellipse at 80% 12%, rgba(130, 116, 235, 0.15), transparent 36%),
+    radial-gradient(ellipse at 5% 82%, rgba(255, 179, 123, 0.15), transparent 30%);
 }
 
-.prog {
-  margin-left: 8px;
-  margin-right: 8px;
+.invoice-paper {
+  box-shadow: 0 25px 70px rgba(36, 34, 58, 0.16), 0 4px 12px rgba(36, 34, 58, 0.06);
 }
 
-.rain {
-  margin-bottom: 120px;
-}
-
-* {
-  font-family: 'Poppins', sans-serif;
-}
-
-main {
-  font-family: 'Poppins', sans-serif;
+@media (max-width: 640px) {
+  .site-header-inner {
+    min-height: 68px;
+    padding: 0 1rem;
+  }
 }

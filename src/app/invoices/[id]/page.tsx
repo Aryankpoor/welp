@@ -7,7 +7,8 @@ import { useCurrentUser } from "@/lib/use-current-user"
 import { useParams, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Download, Send } from "lucide-react"
+import { ArrowLeft, Download, Send } from "lucide-react"
+import Link from "next/link"
 
 interface Customer {
   name: string
@@ -108,56 +109,28 @@ export default function Invoices() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Invoice #{id}</h1>
-        <div className="flex space-x-4">
-          <button
-            className="p-3 text-blue-50 bg-cyan-600 rounded-md flex items-center"
-            onClick={() => reactToPrintFn()}
-          >
-            <Download className="mr-2 h-5 w-5" />
-            Download
-          </button>
-          <button
-            className="p-3 text-blue-50 bg-green-500 rounded-md flex items-center"
-            onClick={() => {
-              setDisabled(true)
-              handleSendInvoice()
-            }}
-            disabled={disabled}
-          >
-            <Send className="mr-2 h-5 w-5" />
-            {disabled ? "Sending..." : "Send"}
-          </button>
+    <main className="workspace-page">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4 print:hidden">
+        <div><Link href="/history" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Back to invoices</Link><p className="page-eyebrow">Preview</p><h1 className="page-title">Invoice #{id}</h1></div>
+        <div className="flex gap-2">
+          <Button variant="outline" className="rounded-xl" onClick={() => reactToPrintFn()}><Download className="mr-2 h-4 w-4" />Download</Button>
+          <Button className="rounded-xl" onClick={() => { setDisabled(true); handleSendInvoice() }} disabled={disabled}><Send className="mr-2 h-4 w-4" />{disabled ? "Sending…" : "Send invoice"}</Button>
         </div>
       </div>
-      <Card className="w-full mx-auto shadow-lg" ref={contentRef}>
-        <CardContent className="p-6">
-          <div className="grid grid-cols-2 gap-6 mb-6">
-            <div>
-              <h2 className="text-xl font-semibold mb-2">From:</h2>
-              <p>{bankInfo?.account_name}</p>
-              <p>Date: {invoice?.created_at ? formatDateString(invoice.created_at) : ''}</p>
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold mb-2">To:</h2>
-              <p>{customer?.name}</p>
-              <p>{customer?.address}</p>
-              <p>{customer?.email}</p>
-            </div>
+      <Card className="invoice-paper mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border-0 bg-white text-slate-900" ref={contentRef}>
+        <CardContent className="p-7 sm:p-12">
+          <div className="mb-12 flex flex-wrap items-start justify-between gap-8 border-b border-slate-200 pb-8">
+            <div><span className="brand-mark mb-5 print:hidden"><Download className="h-5 w-5" /></span><p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Invoice</p><p className="mt-2 text-3xl font-semibold tracking-tight">#{id}</p></div>
+            <div className="text-right"><p className="text-sm font-semibold">{bankInfo?.account_name}</p><p className="mt-1 text-sm text-slate-500">{bankInfo?.account_number}</p><p className="text-sm text-slate-500">{invoice?.created_at ? formatDateString(invoice.created_at) : ""}</p></div>
           </div>
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold mb-2">Invoice Details:</h2>
-            <p>Subject: {invoice?.title}</p>
-            <p className="text-2xl font-bold mt-2">
-              Total: {bankInfo?.currency}
-              {invoice?.total_amount ? Number(invoice.total_amount).toLocaleString() : ''}
-            </p>
+          <div className="mb-10 grid gap-8 sm:grid-cols-2">
+            <div><h2 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Billed to</h2><p className="font-semibold">{customer?.name}</p><p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">{customer?.address}</p><p className="text-sm text-slate-600">{customer?.email}</p></div>
+            <div><h2 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Payment to</h2><p className="font-semibold">{bankInfo?.account_name}</p><p className="mt-1 text-sm text-slate-600">{bankInfo?.account_number}</p></div>
           </div>
-          {invoice?.items && <InvoiceTable itemList={JSON.parse(invoice.items)} />}
+          <div className="mb-6"><h2 className="mb-4 text-lg font-semibold">{invoice?.title}</h2>{invoice?.items && <InvoiceTable itemList={JSON.parse(invoice.items)} />}</div>
+          <div className="flex justify-end border-t border-slate-200 pt-6"><div className="min-w-56"><p className="flex justify-between gap-8 text-sm text-slate-500"><span>Total due</span><span>{bankInfo?.currency}{invoice?.total_amount ? Number(invoice.total_amount).toLocaleString() : ""}</span></p><p className="mt-3 flex justify-between gap-8 text-xl font-semibold"><span>Total</span><span>{bankInfo?.currency}{invoice?.total_amount ? Number(invoice.total_amount).toLocaleString() : ""}</span></p></div></div>
         </CardContent>
       </Card>
-    </div>
+    </main>
   )
 }

@@ -1,72 +1,43 @@
 "use client"
-import { useState, useEffect, useCallback } from "react";
-import { useCurrentUser } from "@/lib/use-current-user";
-import Link from "next/link";
 
+import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
+import { ArrowUpRight, FileText, Plus } from "lucide-react"
+import { useCurrentUser } from "@/lib/use-current-user"
+import { Button } from "@/components/ui/button"
 
 export default function History() {
-	const { isLoaded, isSignedIn, user } = useCurrentUser();
-	const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const { isLoaded, isSignedIn, user } = useCurrentUser()
+  const [invoices, setInvoices] = useState<Invoice[]>([])
+  const fetchInvoices = useCallback(async () => {
+    try {
+      const res = await fetch("/api/invoices")
+      const data = await res.json()
+      setInvoices(data.invoices ?? [])
+    } catch (err) {
+      console.error(err)
+    }
+  }, [user])
 
-	const fetchInvoices = useCallback(async () => {
-		try {
-			const res = await fetch("/api/invoices");
-			const data = await res.json();
-			setInvoices(data.invoices);
+  useEffect(() => { if (isSignedIn) fetchInvoices() }, [fetchInvoices, isSignedIn])
 
-		} catch (err) {
-			console.error(err);
-		}
+  if (!isLoaded || !isSignedIn) return <div className="flex min-h-[70vh] items-center justify-center text-sm text-muted-foreground">Loading your workspace…</div>
 
-	}, [user]);
-
-	useEffect(() => {
-		fetchInvoices();
-	}, [fetchInvoices]);
-
-	if (!isSignedIn || !isLoaded) {
-		return (
-			<div className='w-full h-screen flex items-center justify-center'>
-				<p className='text-lg'>Loading...</p>
-			</div>
-		);
-
-	}
-	return (
-		<div className='w-full'>
-			<main className='min-h-[90vh] flex items-start'>
-			
-
-				<div className='md:w-5/6 w-full h-full p-6'>
-					<h2 className='text-2xl font-bold'>History</h2>
-					<p className='opacity-70 mb-4'>
-						View all your invoices and their status
-					</p>
-
-					{invoices.length > 0 ? invoices.map((invoice) => (
-
-						<div className='bg-blue-50 w-full mb-3 rounded-md p-3 flex items-center justify-between' key={invoice.id}>
-							<div>
-								<p className='text-sm text-gray-500 mb-2'>
-									Invoice - #0{invoice.id} issued to{" "}
-									<span className='font-bold'>{invoice.customer_id}</span>
-								</p>
-								<h3 className='text-lg font-bold mb-[1px] text-black'>{Number(invoice.total_amount).toLocaleString()}</h3>
-							</div>
-							<Link href={{
-								pathname: `/invoices/${invoice.id}`,
-								query: { customer: invoice.customer_id },
-							}} className='bg-blue-500 text-blue-50 rounded p-3'>
-								Preview
-							</Link>
-						</div>
-
-					)) : (
-						<p className='text-lg text-red-500'>No invoices found</p>
-					)}
-
-				</div>
-			</main>
-		</div>
-	);
+  return (
+    <main className="workspace-page">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div><p className="page-eyebrow">Your workspace</p><h1 className="page-title">Invoice history</h1><p className="page-description">A clear record of the work you’ve billed for.</p></div>
+        <Button asChild className="rounded-xl"><Link href="/dashboard"><Plus className="mr-2 h-4 w-4" />Create invoice</Link></Button>
+      </header>
+      <section className="surface-panel overflow-hidden">
+        <div className="flex items-center justify-between border-b px-5 py-4 sm:px-6"><div><h2 className="font-semibold">All invoices</h2><p className="mt-1 text-sm text-muted-foreground">{invoices.length} {invoices.length === 1 ? "invoice" : "invoices"}</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">Latest first</span></div>
+        {invoices.length ? <div className="divide-y">{invoices.map((invoice) => (
+          <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 transition-colors hover:bg-muted/40 sm:px-6">
+            <div className="flex min-w-0 items-center gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><FileText className="h-5 w-5" /></span><div className="min-w-0"><p className="font-semibold">Invoice #{invoice.id}</p><p className="mt-1 truncate text-sm text-muted-foreground">Issued to {invoice.customer_id}</p></div></div>
+            <div className="ml-auto flex items-center gap-5"><p className="font-semibold tabular-nums">{Number(invoice.total_amount).toLocaleString()}</p><Button asChild variant="outline" className="rounded-xl"><Link href={{ pathname: `/invoices/${invoice.id}`, query: { customer: invoice.customer_id } }}>Preview<ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button></div>
+          </div>
+        ))}</div> : <div className="px-6 py-16 text-center"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FileText className="h-6 w-6" /></span><h3 className="mt-4 font-semibold">Nothing billed yet</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted-foreground">Your invoices will show up here. Create your first one when you’re ready.</p><Button asChild className="mt-5 rounded-xl"><Link href="/dashboard">Create an invoice</Link></Button></div>}
+      </section>
+    </main>
+  )
 }
