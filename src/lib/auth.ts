@@ -12,15 +12,13 @@ const appUrl = process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
 if (!appUrl) {
   throw new Error("Set BETTER_AUTH_URL to the deployed Welp origin (for example, https://welp.example.com).");
 }
-const trustedOrigins = [
-  ...new Set([
-    appUrl,
-    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
-      .split(",")
-      .map((origin) => origin.trim())
-      .filter(Boolean),
-  ]),
-];
+const configuredTrustedOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const trustedOrigins = [appUrl].concat(configuredTrustedOrigins).filter(
+  (origin, index, origins) => origins.indexOf(origin) === index,
+);
 
 export const auth = betterAuth({
   appName: "Welp",
