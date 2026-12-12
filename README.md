@@ -1,90 +1,46 @@
-## PS: This repository has been ported from a local backup of welp after the online repository was accidentally deleted
-# Welp: Invoice Management
+# Welp
 
-Welp is an open source, user-friendly invoice management system designed to streamline your billing process. Create dynamic invoices in just a few clicks and manage your customers effortlessly through an intuitive dashboard.
+> A focused workspace for managing customers and creating, saving, and sending polished invoices.
 
-## Features
+Welp brings everyday billing into one place. Keep customer records organized, create itemized invoices, and return to invoice history to review or resend a bill.
 
-- Quick and easy invoice creation
-- Customer management system
-- Direct invoice sending to customers
-- Invoice history and retrieval
-- Multiple authentication options (Apple, Google, Slack, Email)
-- Organization and team support
-- Account management and security features
+## What it does
 
+- **Home dashboard:** Start from a dedicated landing page with direct links to the main workspace areas.
+- **Customer records:** Add, review, and manage the people and organizations you bill.
+- **Itemized invoices:** Include named line items, quantities, rates, and a clearly presented total.
+- **Invoice history:** Reopen saved invoices and manage them from one place.
+- **Download and email:** Preview and download invoices, or email a formatted invoice to its recipient.
+- **Account settings:** Maintain account and payment details used in the billing workflow.
+- **Authentication:** Sign in with Better Auth using email and password.
 
-### Installation
-No installation is required. Welp is a web-based application accessible through your browser. Although I am considering developing Welp in electron to provide a desktop version too!
+## Interface
 
-## Usage
+Welp has a dark, high-contrast interface with crisp edges and a persistent left sidebar. The home page provides a quick starting point, and in-app dialogs provide feedback for important actions.
 
-1. Visit the [Welp dashboard](https://welp.it.com)
-2. Sign up using one of the supported authentication methods:
-   - Apple
-   - Google
-   - Slack
-   - Email address
+## Built with
 
-![Authentication Options](https://github.com/user-attachments/assets/342babd7-6412-4cde-882e-dff7afee9d9d)
+- [Next.js](https://nextjs.org/) 14 and React
+- TypeScript and Tailwind CSS
+- [Better Auth](https://www.better-auth.com/)
+- [Neon](https://neon.tech/) Postgres and [Drizzle ORM](https://orm.drizzle.team/)
+- React Email and Resend for invoice email delivery
 
-3. Once logged in, add your bank account information (or use placeholder data for privacy)
-4. Start adding customers and creating invoices
+## Data and authentication
 
-### Creating Invoices
+Welp stores application data in PostgreSQL. Drizzle provides the schema and database access layer; Better Auth stores authentication users and sessions in the same database. Customer and invoice records are associated with their owning account.
 
-1. Navigate to the invoice creation page
-2. Select a customer from your list
-3. Add invoice details:
-   - Subject/Title
-   - Items (unlimited number)
-   - Item price/rate/quantity
-4. Save, download, or email the invoice directly from the dashboard
+## Run locally
 
-![Invoice Creation](https://github.com/user-attachments/assets/dc5cade3-09e4-4941-8a1f-c5d9b216a718)
+1. Install dependencies: `npm install`.
+2. Create `.env.local` with the values listed in `.env.example`.
+3. Apply the database schema: `npm run db-create`.
+4. Start the development server: `npm run dev`.
+5. Open [http://localhost:3000](http://localhost:3000).
 
-## Customer Management
+Never commit local environment files or production secrets. Configure deployment variables in your hosting provider and set Better Auth's public URL to the deployment's origin.
 
-Welp allows you to efficiently manage your customer database:
+## Project
 
-- Add new customers
-- View and edit customer information
-- Associate customers with invoices
-
-![Customer Management](https://github.com/user-attachments/assets/db6be3e8-f9dc-4894-92c0-cac52ce8291a)
-
-## Account Management
-
-Access account settings through the top right corner of the website to:
-
-- View login sessions across devices
-- Change username and profile photo
-- Add or remove email addresses
-- Connect multiple authentication methods
-- Manage passwords
-- Create and manage organizations (teams of up to 5 members)
-
-![Account Management](https://github.com/user-attachments/assets/f7b9947e-fb5f-4368-a14f-d83bb8996a62)
-
-## Authentication and Security
-
-Welp uses [Better Auth](https://www.better-auth.com/) for email-and-password authentication. Auth users and sessions are stored in the existing Neon Postgres database through Drizzle, so sign-in runs on the same Welp deployment origin.
-
-### Authentication setup
-
-1. Set `NEON_DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` in your local environment and deployment settings. `BETTER_AUTH_URL` must match the public origin for that deployment (for example, `https://welp.co.in` on Vercel and your Netlify site URL on Netlify; locally use `http://localhost:3000`).
-2. If Welp is served from multiple domains, set `BETTER_AUTH_TRUSTED_ORIGINS` on each deployment to the comma-separated list of all public origins, with no trailing slashes (for example, `https://welp.co.in,https://your-site.netlify.app`). This allows Better Auth to accept sign-in requests from both sites.
-3. For local schema changes, set `NEON_DATABASE_URL_DIRECT` to the direct (non-pooled) URL for the same Neon database. Welp runtime uses the pooled `NEON_DATABASE_URL`; Neon recommends direct connections for migrations and pooled connections for web/serverless requests.
-4. Apply the auth tables with `npm run db-create` against the intended Neon database.
-5. Start the app and create an account at `/sign-up`; existing users sign in at `/sign-in`.
-
-Create a new high-entropy `BETTER_AUTH_SECRET` for each environment. Never commit `.env.local` or production secrets.
-
-#### Existing Clerk accounts and records
-
-This migration does not import Clerk credentials or map existing Clerk user IDs. Invoice, customer, and bank-info rows are still owned by the old Clerk IDs, while new Better Auth accounts receive new IDs. Before switching a live deployment, export the Clerk user ID-to-email mapping and plan a one-time owner-ID migration; otherwise existing records will not appear under newly created accounts. Users will need to set new passwords.
-
-## Feedback and Support
-Last but not least,
-If you have any suggestions, feature requests, or encounter any issues, please don't hesitate to reach out. 
-
+- Live application: [welp.co.in](https://welp.co.in)
+- Source code: [github.com/Aryankpoor/welp](https://github.com/Aryankpoor/welp)
