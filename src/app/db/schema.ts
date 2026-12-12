@@ -1,4 +1,4 @@
-import { boolean, text, serial, pgTable, timestamp, numeric } from "drizzle-orm/pg-core";
+import { boolean, text, serial, pgTable, timestamp, numeric, integer } from "drizzle-orm/pg-core";
 
 // Better Auth tables. Keep the property names aligned with Better Auth's
 // default Drizzle schema so its adapter can use them without custom mapping.
@@ -81,3 +81,11 @@ export const bankInfoTable = pgTable("bank_info", {
     created_at: timestamp("created_at").defaultNow(),
     currency: text("currency").notNull(),
 })
+
+
+// Persistent per-minute buckets for the public signup email check.
+export const signupEmailCheckLimits = pgTable("signup_email_check_limits", {
+    bucket_key: text("bucket_key").primaryKey(),
+    hits: integer("hits").notNull().default(1),
+    created_at: timestamp("created_at").notNull().defaultNow(),
+});
