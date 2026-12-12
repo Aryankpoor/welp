@@ -52,7 +52,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           return;
         }
         setVerificationStep(true);
-        setNotice("We sent a verification code to your email address.");
+        setNotice("If this email is eligible for signup, a verification code will be sent. If you already have an account, sign in instead.");
         return;
       }
 
@@ -121,7 +121,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {verificationStep
-            ? `Enter the verification code we sent to ${email}.`
+            ? `If this email is eligible for signup, enter the verification code sent to ${email}.`
             : isSignUp
               ? "Set up your account and get your billing organized."
               : "Sign in to pick up where you left off."}
@@ -142,8 +142,9 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           <Button className="h-11 w-full rounded-xl" type="submit" disabled={busy}>{busy ? "Please wait…" : verificationStep ? "Verify and continue" : isSignUp ? "Create account" : "Sign in"}<ArrowRight className="h-4 w-4" /></Button>
         </form>
         {verificationStep ? (
-          <div className="mt-6 flex items-center justify-between text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
             <button type="button" onClick={resendCode} disabled={busy} className="font-semibold text-primary hover:underline disabled:opacity-50">Resend code</button>
+            <Link className="font-semibold text-primary hover:underline" href="/sign-in">Sign in instead</Link>
             <button type="button" onClick={() => { setVerificationStep(false); setOtp(""); setError(""); setNotice(""); }} className="text-muted-foreground hover:text-foreground">Back</button>
           </div>
         ) : (
