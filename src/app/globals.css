@@ -29,7 +29,7 @@
     --chart-3: 195 52% 60%;
     --chart-4: 35 72% 62%;
     --chart-5: 285 45% 68%;
-    --radius: 0.85rem;
+    --radius: 0px;
   }
 
   :root.light {
@@ -61,6 +61,8 @@
   }
 
   * { @apply border-border; }
+  [class*="rounded-"] { border-radius: 0 !important; }
+  h1, h2, h3, h4 { font-weight: 300 !important; }
   html { scroll-behavior: smooth; }
   body {
     @apply bg-background text-foreground antialiased;
