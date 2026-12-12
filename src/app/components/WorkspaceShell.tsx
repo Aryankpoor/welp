@@ -3,7 +3,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
-import { FilePlus2, ReceiptText, Settings2, Users } from "lucide-react"
+import { FilePlus2, ReceiptText, Settings2, Users, Shield, FileText, Database } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 
 const links = [
@@ -29,6 +29,12 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`sidebar-link ${active ? "sidebar-link-active" : ""}`}><Icon className="h-4 w-4" strokeWidth={1.7} /><span>{label}</span></Link>
           })}
         </nav>
+        <div className="sidebar-legal">
+          <p className="sidebar-label">Policies</p>
+          <Link href="/legal/terms" className={`sidebar-link ${pathname === "/legal/terms" ? "sidebar-link-active" : ""}`}><FileText className="h-4 w-4" strokeWidth={1.7} /><span>Terms</span></Link>
+          <Link href="/legal/privacy" className={`sidebar-link ${pathname === "/legal/privacy" ? "sidebar-link-active" : ""}`}><Shield className="h-4 w-4" strokeWidth={1.7} /><span>Privacy</span></Link>
+          <Link href="/legal/data-retention" className={`sidebar-link ${pathname === "/legal/data-retention" ? "sidebar-link-active" : ""}`}><Database className="h-4 w-4" strokeWidth={1.7} /><span>Data retention</span></Link>
+        </div>
       </aside>
       <div className="workspace-main">{children}</div>
     </div>
