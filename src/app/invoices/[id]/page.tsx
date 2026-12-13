@@ -23,6 +23,7 @@ interface BankInfo {
   account_information: string
   upi_id: string | null
   currency: string
+  show_upi_id_on_invoice: boolean
 }
 
 interface Invoice {
@@ -30,6 +31,7 @@ interface Invoice {
   title: string
   total_amount: number
   currency: string
+  show_upi_id: boolean
   items: string
   created_at: string
   payment_token: string | null
@@ -151,7 +153,7 @@ export default function Invoices() {
               <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Payment information</h2>
               <p className="font-semibold">{bankInfo?.account_name}</p>
               {bankInfo?.account_information && <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-600">{bankInfo.account_information}</p>}
-              {isIndian && bankInfo?.upi_id && <p className="mt-1 text-sm text-slate-600">UPI ID: {bankInfo.upi_id}</p>}
+              {isIndian && invoice?.show_upi_id && bankInfo?.upi_id && bankInfo.currency === "₹" && <p className="mt-1 text-sm text-slate-600">UPI ID: {bankInfo.upi_id}</p>}
             </div>
           </div>
           <div className="mb-6"><h2 className="mb-4 text-lg font-semibold">{invoice?.title}</h2>{invoice?.items && <InvoiceTable itemList={JSON.parse(invoice.items)} />}</div>

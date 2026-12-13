@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
 
   try {
-    const { accountName, accountInformation, upiId, currency } = await req.json();
+    const { accountName, accountInformation, upiId, currency, showUpiIdOnInvoice } = await req.json();
     const normalizedAccountName = typeof accountName === "string" ? accountName.trim() : "";
     const normalizedAccountInformation = typeof accountInformation === "string" ? accountInformation.trim() : "";
     const normalizedUpiId = typeof upiId === "string" ? upiId.trim() : "";
@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
       upi_id: isIndian && normalizedUpiId ? normalizedUpiId : null,
       account_name: normalizedAccountName,
       currency: normalizedCurrency,
+      show_upi_id_on_invoice: isIndian && showUpiIdOnInvoice !== false,
     });
     return NextResponse.json({ message: "Payment details updated." }, { status: 201 });
   } catch (error) {

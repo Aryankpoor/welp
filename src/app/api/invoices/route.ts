@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       title: title.trim(),
       total_amount: String(total),
       currency: paymentInfo?.currency || "$",
+      show_upi_id: user.nationality?.trim().toLowerCase() === "india" && paymentInfo?.show_upi_id_on_invoice !== false,
       items: JSON.stringify(items),
       enable_upi: Boolean(enableUpi),
       payment_link_expires_at: expiresAt,

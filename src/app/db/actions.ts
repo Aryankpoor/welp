@@ -12,6 +12,7 @@ export const createInvoice = async (invoice: any) => {
     items: invoice.items,
     total_amount: invoice.total_amount,
     currency: invoice.currency,
+    show_upi_id: invoice.show_upi_id,
     // Every invoice gets a private, unguessable customer page for payment proof uploads.
     payment_token: randomUUID(),
     payment_status: "unpaid",
@@ -228,6 +229,7 @@ export const updateBankInfo = async (info: {
   upi_id: string | null;
   account_name: string;
   currency: string;
+  show_upi_id_on_invoice: boolean;
 }) => {
   await bankInfoDB
     .insert(bankInfoTable)
@@ -237,6 +239,7 @@ export const updateBankInfo = async (info: {
       upi_id: info.upi_id,
       account_name: info.account_name,
       currency: info.currency,
+      show_upi_id_on_invoice: info.show_upi_id_on_invoice,
     })
     .onConflictDoUpdate({
       target: bankInfoTable.owner_id,
@@ -245,6 +248,7 @@ export const updateBankInfo = async (info: {
         upi_id: info.upi_id,
         account_name: info.account_name,
         currency: info.currency,
+        show_upi_id_on_invoice: info.show_upi_id_on_invoice,
       },
     });
 };

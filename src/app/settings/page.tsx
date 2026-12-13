@@ -15,6 +15,7 @@ interface PaymentInfo {
   account_information: string
   upi_id: string | null
   currency: string
+  show_upi_id_on_invoice: boolean
 }
 
 export default function Component() {
@@ -26,6 +27,7 @@ export default function Component() {
     accountInformation: "",
     upiId: "",
     currency: "",
+    showUpiIdOnInvoice: true,
   })
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [profileName, setProfileName] = useState("")
@@ -54,6 +56,7 @@ export default function Component() {
           accountInformation: saved.account_information || "",
           upiId: saved.upi_id || "",
           currency: saved.currency || "",
+          showUpiIdOnInvoice: saved.show_upi_id_on_invoice !== false,
         })
       }
     } catch (error) {
@@ -193,6 +196,7 @@ export default function Component() {
         body: JSON.stringify({
           ...inputBankInfo,
           upiId: isIndian ? inputBankInfo.upiId : "",
+          showUpiIdOnInvoice: isIndian && inputBankInfo.showUpiIdOnInvoice,
         }),
         headers: { "Content-Type": "application/json" },
       })
@@ -280,6 +284,7 @@ export default function Component() {
                       <dt className="text-muted-foreground">Account name</dt><dd className="text-right font-medium">{bankInfo.account_name}</dd>
                       {bankInfo.account_information && <><dt className="text-muted-foreground">Account information</dt><dd className="max-w-[18rem] whitespace-pre-wrap text-right font-medium">{bankInfo.account_information}</dd></>}
                       {isIndian && bankInfo.upi_id && <><dt className="text-muted-foreground">UPI ID</dt><dd className="text-right font-medium">{bankInfo.upi_id}</dd></>}
+                      {isIndian && bankInfo.upi_id && <><dt className="text-muted-foreground">Shown on new invoices</dt><dd className="text-right font-medium">{bankInfo.show_upi_id_on_invoice ? "Yes" : "No"}</dd></>}
                       <dt className="text-muted-foreground">Currency</dt><dd className="text-right font-medium">{bankInfo.currency}</dd>
                     </dl>
                   </CardContent>
@@ -309,6 +314,7 @@ export default function Component() {
                     <Label htmlFor="upiId">UPI ID</Label>
                     <Input id="upiId" name="upiId" value={inputBankInfo.upiId} onChange={handleUpdateBankInfo} placeholder="name@bank" className="h-11 rounded-xl" />
                     <p className="text-xs text-muted-foreground">Welp checks the format, but cannot confirm the UPI ID is active.</p>
+                    <label className="flex items-start gap-3 pt-2 text-sm"><input type="checkbox" checked={inputBankInfo.showUpiIdOnInvoice} onChange={(event) => setInputBankInfo((previous) => ({ ...previous, showUpiIdOnInvoice: event.target.checked }))} className="mt-0.5" /><span><span className="font-medium">Show my UPI ID on new invoice documents</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">This controls the invoice preview and downloaded invoice. The invoice email keeps your UPI ID private, and the UPI payment page still shows it with the payment QR.</span></span></label>
                   </div>
                 )}
                 <div className="space-y-2">

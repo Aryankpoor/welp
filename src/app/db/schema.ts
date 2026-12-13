@@ -62,6 +62,7 @@ export const invoicesTable = pgTable("invoices", {
     created_at: timestamp("created_at").defaultNow(),
     total_amount: numeric("total_amount").notNull(),
     currency: text("currency").notNull().default("$"),
+    show_upi_id: boolean("show_upi_id").notNull().default(true),
     due_date: date("due_date", { mode: "string" }),
     invoice_sent_at: timestamp("invoice_sent_at"),
     downloaded_at: timestamp("downloaded_at"),
@@ -126,6 +127,7 @@ export const bankInfoTable = pgTable("bank_info", {
     account_name: text("account_name").notNull(),
     created_at: timestamp("created_at").defaultNow(),
     currency: text("currency").notNull(),
+    show_upi_id_on_invoice: boolean("show_upi_id_on_invoice").notNull().default(true),
 })
 
 
