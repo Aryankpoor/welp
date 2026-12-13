@@ -23,6 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
     const fileName = typeof body.fileName === "string" ? body.fileName.trim().replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 160) : "";
     const contentType = typeof body.contentType === "string" ? body.contentType.toLowerCase() : "";
     const fileSize = Number(body.fileSize);
+    const aiReviewConsent = body.aiReviewConsent === true;
     if (!fileName || !allowedTypes.has(contentType) || !Number.isInteger(fileSize) || fileSize < 1 || fileSize > maxFileSize) {
       return NextResponse.json({ message: "Attach a JPG, PNG, WEBP, or PDF file up to 10 MB." }, { status: 400 });
     }
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
       file_name: fileName,
       content_type: contentType,
       file_size: fileSize,
+      ai_review_consent: aiReviewConsent,
     });
     return NextResponse.json({ proofId: proof.id, uploadUrl, contentType }, { status: 201 });
   } catch (error) {

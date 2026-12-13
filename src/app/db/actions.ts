@@ -62,15 +62,15 @@ export const getInvoiceProof = async (proof_id: number, invoice_id: number) => {
 };
 
 export const createInvoiceProof = async (proof: {
-  invoice_id: number; object_key: string; file_name: string; content_type: string; file_size: number;
+  invoice_id: number; object_key: string; file_name: string; content_type: string; file_size: number; ai_review_consent: boolean;
 }) => {
   const [created] = await invoicesDB.insert(paymentProofsTable).values(proof).returning();
   return created;
 };
 
-export const finalizeInvoiceProofUpload = async (proof_id: number, invoice_id: number, object_key: string) => {
+export const finalizeInvoiceProofUpload = async (proof_id: number, invoice_id: number, object_key: string, aiReview?: { status: string; result: string | null; reviewedAt: Date | null }) => {
   const [proof] = await invoicesDB.update(paymentProofsTable)
-    .set({ object_key, uploaded: true })
+    .set({ object_key, uploaded: true, ai_review_status: aiReview?.status ?? "not_requested", ai_review_result: aiReview?.result ?? null, ai_reviewed_at: aiReview?.reviewedAt ?? null })
     .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)))
     .returning();
   return proof;

@@ -81,6 +81,10 @@ export const paymentProofsTable = pgTable("payment_proofs", {
     content_type: text("content_type").notNull(),
     file_size: integer("file_size").notNull(),
     uploaded: boolean("uploaded").notNull().default(false),
+    ai_review_consent: boolean("ai_review_consent").notNull().default(false),
+    ai_review_status: text("ai_review_status").notNull().default("not_requested"),
+    ai_review_result: text("ai_review_result"),
+    ai_reviewed_at: timestamp("ai_reviewed_at"),
     created_at: timestamp("created_at").notNull().defaultNow(),
 });
 
