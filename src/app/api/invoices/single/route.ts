@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({
           message: "Invoice retrieved successfully!",
           invoice,
-          proofs: proofs.filter((proof) => proof.uploaded).map(({ id, file_name, content_type, file_size, created_at, ai_review_status, ai_review_result, ai_reviewed_at }) => ({ id, file_name, content_type, file_size, created_at, ai_review_status, ai_review_result, ai_reviewed_at })),
+          proofs: proofs.filter((proof) => proof.uploaded).map(({ id, file_name, content_type, file_size, created_at }) => ({ id, file_name, content_type, file_size, created_at })),
         }, { status: 200 });
 	} catch (err) {
 		return NextResponse.json(

@@ -154,7 +154,7 @@ export default function PublicPaymentPage() {
             <span className="mt-1 text-xs text-muted-foreground">JPG, PNG, WEBP, or PDF · up to 10 MB each · maximum 5 files</span>
             <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className="sr-only" onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
           </label>
-          <p className="mt-4 border border-border bg-background p-4 text-xs leading-5 text-muted-foreground">The invoice creator may request an optional AI-assisted review of a submitted proof. Your file is sent to OpenAI only if the creator requests that review. The review can be wrong and does not verify that a transfer settled. See the <a className="underline underline-offset-4" href="/legal/privacy" target="_blank" rel="noreferrer">Privacy Notice</a>.</p>
+          
           {files.length > 0 && <div className="mt-3 space-y-2 text-sm">{files.map((file) => <p key={`${file.name}-${file.size}`} className="flex items-center gap-2 text-muted-foreground"><Check className="h-4 w-4" />{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</p>)}</div>}
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={uploadFiles} disabled={!files.length || busy} className="inline-flex min-h-11 items-center gap-2 border border-border px-4 text-sm font-medium hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{busy ? "Uploading…" : "Upload proof"}</button>

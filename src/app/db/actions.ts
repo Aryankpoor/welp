@@ -76,14 +76,6 @@ export const finalizeInvoiceProofUpload = async (proof_id: number, invoice_id: n
   return proof;
 };
 
-export const updateInvoiceProofReview = async (proof_id: number, invoice_id: number, review: { status: string; result: string | null; reviewedAt: Date | null }) => {
-  const [updated] = await invoicesDB.update(paymentProofsTable)
-    .set({ ai_review_status: review.status, ai_review_result: review.result, ai_reviewed_at: review.reviewedAt })
-    .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id), eq(paymentProofsTable.uploaded, true)))
-    .returning();
-  return updated;
-};
-
 export const deleteInvoiceProof = async (proof_id: number, invoice_id: number) => {
   await invoicesDB.delete(paymentProofsTable)
     .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)));
