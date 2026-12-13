@@ -7,7 +7,7 @@ import { useCurrentUser } from "@/lib/use-current-user"
 import { useParams, useSearchParams } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Download, ExternalLink, FileText, Send, Trash2 } from "lucide-react"
+import { ArrowLeft, Download, ExternalLink, Eye, FileText, Send } from "lucide-react"
 import Link from "next/link"
 import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
 import { formatInvoiceNumber } from "@/lib/invoice-number"
@@ -37,6 +37,7 @@ interface Invoice {
   payment_link_accessed_at: string | null
   customer_marked_paid_at: string | null
   payment_paid_at: string | null
+  due_date: string | null
 }
 
 interface ProofFile { id: number; file_name: string; content_type: string; file_size: number; created_at: string }
@@ -54,14 +55,15 @@ export default function Invoices() {
   const [bankInfo, setBankInfo] = useState<BankInfo | undefined>()
   const [invoice, setInvoice] = useState<Invoice | undefined>()
   const [proofs, setProofs] = useState<ProofFile[]>([])
-  const [proofToDelete, setProofToDelete] = useState<ProofFile | null>(null)
+  const [viewingProof, setViewingProof] = useState<ProofFile | null>(null)
   const [paymentBusy, setPaymentBusy] = useState(false)
   const [disabled, setDisabled] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const name = searchParams.get("customer") as string
   const contentRef = useRef<HTMLDivElement>(null)
-  const reactToPrintFn = useReactToPrint({ contentRef })
+  const reactToPrintFn = useReactToPrint({ contentRef, onAfterPrint: () => { void fetch(`/api/invoices/${id}/downloaded`, { method: "POST" }) } })
   const isIndian = user?.nationality?.trim().toLowerCase() === "india"
+  const showLinkActivity = isIndian && Boolean(bankInfo?.upi_id) && bankInfo?.currency === "₹"
 
   async function fetchData<T>(endpoint: string): Promise<T> {
     const response = await fetch(endpoint)
@@ -108,7 +110,7 @@ export default function Invoices() {
     }
   }
 
-  const updatePaymentStatus = async (status: "paid" | "delayed") => {
+  const updatePaymentStatus = async (status: "paid" | "unpaid") => {
     setPaymentBusy(true)
     try {
       const response = await fetch(`/api/invoices/${id}/payment-status`, {
@@ -117,24 +119,9 @@ export default function Invoices() {
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.message || "Payment status could not be updated.")
       setInvoice((current) => current ? { ...current, payment_status: status, payment_status_updated_at: new Date().toISOString() } as Invoice : current)
-      setFeedback({ title: status === "paid" ? "Marked as paid" : "Marked as delayed", message: payload.message })
+      setFeedback({ title: status === "paid" ? "Marked as paid" : "Marked as unpaid", message: payload.message })
     } catch (error) {
       setFeedback({ kind: "error", title: "Couldn’t update payment status", message: error instanceof Error ? error.message : "Please try again." })
-    } finally { setPaymentBusy(false) }
-  }
-
-  const removeProof = async () => {
-    if (!proofToDelete) return
-    setPaymentBusy(true)
-    try {
-      const response = await fetch(`/api/invoices/${id}/proofs/${proofToDelete.id}`, { method: "DELETE" })
-      const payload = await response.json()
-      if (!response.ok) throw new Error(payload.message || "Proof file could not be deleted.")
-      setProofs((current) => current.filter((proof) => proof.id !== proofToDelete.id))
-      setFeedback({ title: "Proof deleted", message: "The uploaded payment proof was deleted from Welp storage." })
-      setProofToDelete(null)
-    } catch (error) {
-      setFeedback({ kind: "error", title: "Couldn’t delete proof", message: error instanceof Error ? error.message : "Please try again." })
     } finally { setPaymentBusy(false) }
   }
 
@@ -145,7 +132,7 @@ export default function Invoices() {
   return (
     <main className="workspace-page">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4 print:hidden">
-        <div><Link href="/history" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Back to invoices</Link><p className="page-eyebrow">Preview</p><h1 className="page-title">{formatInvoiceNumber(id)}</h1></div>
+        <div><Link href="/history" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Back to invoices</Link><p className="page-eyebrow">View</p><h1 className="page-title">{formatInvoiceNumber(id)}</h1></div>
         <div className="flex gap-2">
           <Button variant="outline" className="rounded-xl" onClick={() => reactToPrintFn()}><Download className="mr-2 h-4 w-4" />Download</Button>
           <Button className="rounded-xl" onClick={handleSendInvoice} disabled={disabled}><Send className="mr-2 h-4 w-4" />{disabled ? "Sending…" : "Send invoice"}</Button>
@@ -155,7 +142,7 @@ export default function Invoices() {
         <CardContent className="p-7 sm:p-12">
           <div className="mb-12 flex flex-wrap items-start justify-between gap-8 border-b border-slate-200 pb-8">
             <div><span className="brand-mark mb-5 print:hidden"><Download className="h-5 w-5" /></span><p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">INVOICE</p><p className="mt-2 text-3xl font-semibold tracking-tight">{formatInvoiceNumber(id)}</p></div>
-            <div className="text-right"><p className="text-sm font-semibold">{bankInfo?.account_name}</p><p className="text-sm text-slate-500">{invoice?.created_at ? formatDateString(invoice.created_at) : ""}</p></div>
+            <div className="text-right"><p className="text-sm font-semibold">{bankInfo?.account_name}</p><p className="text-sm text-slate-500">{invoice?.created_at ? formatDateString(invoice.created_at) : ""}</p>{invoice?.due_date && <p className="mt-2 text-sm text-slate-500">Due {formatDateString(`${invoice.due_date}T00:00:00`)}</p>}</div>
           </div>
           <div className="mb-10 grid gap-8 sm:grid-cols-2">
             <div><h2 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Billed to</h2><p className="font-semibold">{customer?.name}</p><p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">{customer?.address}</p><p className="text-sm text-slate-600">{customer?.email}</p></div>
@@ -172,20 +159,20 @@ export default function Invoices() {
       </Card>
       {invoice?.payment_token && <section className="surface-panel mx-auto mt-6 max-w-4xl p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div><p className="page-eyebrow">Manual UPI payment</p><h2 className="text-xl font-medium">Payment follow-up</h2><p className="mt-2 text-sm text-muted-foreground">Welp does not receive or verify funds. Check your bank or UPI app before marking an invoice paid.</p></div>
+          <div><p className="page-eyebrow">Customer payment page</p><h2 className="text-xl font-medium">Payment follow-up</h2><p className="mt-2 text-sm text-muted-foreground">Review customer-submitted proof and verify funds independently before marking an invoice paid.</p></div>
           <a href={`/pay/${invoice.payment_token}`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 border border-border px-3 text-sm hover:bg-secondary">Open payment page <ExternalLink className="h-4 w-4" /></a>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <p className="border border-border bg-background p-4 text-sm"><span className="text-muted-foreground">Status</span><br /><strong className="mt-1 inline-block capitalize">{invoice.payment_status.replace("_", " ")}</strong></p>
-          <p className="border border-border bg-background p-4 text-sm"><span className="text-muted-foreground">Link activity</span><br /><strong className="mt-1 inline-block">{invoice.payment_link_accessed_at ? `Accessed ${new Date(invoice.payment_link_accessed_at).toLocaleString()}` : "Not accessed yet"}</strong></p>
+          <p className="border border-border bg-background p-4 text-sm"><span className="text-muted-foreground">Status</span><br /><strong className="mt-1 inline-block capitalize">{invoice.payment_status === "paid" ? "Paid" : invoice.due_date && new Date(`${invoice.due_date}T23:59:59`).getTime() < Date.now() ? "Payment not received by due date" : invoice.payment_status === "customer_claimed" ? "Customer reported payment" : invoice.payment_status.replace("_", " ")}</strong></p>
+          {showLinkActivity && <p className="border border-border bg-background p-4 text-sm"><span className="text-muted-foreground">Payment page activity</span><br /><strong className="mt-1 inline-block">{invoice.payment_link_accessed_at ? `First accessed ${new Date(invoice.payment_link_accessed_at).toLocaleString()}` : "Not accessed yet"}</strong></p>}
         </div>
-        {invoice.payment_link_accessed_at && <div className="mt-4 border border-border p-4 text-sm"><p>Payment link accessed by customer. Please verify payment before marking the invoice as paid.</p><p className="mt-2 text-xs text-muted-foreground">This records that the payment page opened. Email security tools may open links automatically, so access does not confirm that the customer viewed or paid it.</p></div>}
+        {showLinkActivity && invoice.payment_link_accessed_at && <div className="mt-4 border border-border p-4 text-sm"><p>Payment page accessed. Please verify payment before marking the invoice as paid.</p><p className="mt-2 text-xs text-muted-foreground">This records that the payment page opened. Email security tools may open links automatically, so access does not confirm that the customer viewed or paid it.</p></div>}
         {invoice.customer_marked_paid_at && <p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">Payment marked as completed by customer. Please verify payment.</p>}
         {invoice.payment_link_expires_at && Date.now() > new Date(invoice.payment_link_expires_at).getTime() && <p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">Payment link expired. Please verify payment if the customer says they paid. The link remains usable.</p>}
-        {proofs.length > 0 && <div className="mt-6"><h3 className="text-sm font-medium">Customer payment proof</h3><p className="mt-1 text-xs text-muted-foreground">The files below were attached by the customer. Review them and verify the payment independently.</p><div className="mt-3 divide-y border border-border">{proofs.map((proof) => <div key={proof.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><span className="flex items-center gap-2 text-sm"><FileText className="h-4 w-4 text-muted-foreground" />{proof.file_name}<span className="text-xs text-muted-foreground">({(proof.file_size / 1024 / 1024).toFixed(1)} MB)</span></span><span className="flex items-center gap-4"><a href={`/api/invoices/${id}/proofs/${proof.id}`} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Download className="h-4 w-4" />Download</a><button type="button" onClick={() => setProofToDelete(proof)} aria-label={`Delete ${proof.file_name}`} className="inline-flex items-center gap-1 text-sm text-destructive underline underline-offset-4"><Trash2 className="h-4 w-4" />Delete</button></span></div>)}</div><p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">The following is the attached proof of payment by the customer. Please verify payment before marking the invoice as paid.</p></div>}
-        <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-5"><Button disabled={paymentBusy || invoice.payment_status === "paid"} onClick={() => void updatePaymentStatus("paid")}>Mark as paid</Button><Button variant="outline" disabled={paymentBusy || invoice.payment_status === "paid"} onClick={() => void updatePaymentStatus("delayed")}>Mark as delayed</Button></div>
+        {proofs.length > 0 && <div className="mt-6"><h3 className="text-sm font-medium">Customer payment proof</h3><p className="mt-1 text-xs text-muted-foreground">View files here or download a copy. Verify the transfer independently.</p><div className="mt-3 divide-y border border-border">{proofs.map((proof) => <div key={proof.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><span className="flex items-center gap-2 text-sm"><FileText className="h-4 w-4 text-muted-foreground" />{proof.file_name}<span className="text-xs text-muted-foreground">({(proof.file_size / 1024 / 1024).toFixed(1)} MB)</span></span><span className="flex items-center gap-4"><button type="button" onClick={() => setViewingProof(proof)} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Eye className="h-4 w-4" />View</button><a href={`/api/invoices/${id}/proofs/${proof.id}?download=1`} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Download className="h-4 w-4" />Download</a></span></div>)}</div><p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">The following is the attached proof of payment by the customer. Please verify payment before marking the invoice as paid.</p></div>}
+        <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-5"><Button disabled={paymentBusy || invoice.payment_status === "paid"} onClick={() => void updatePaymentStatus("paid")}>Mark as paid</Button>{invoice.payment_status === "paid" && <Button variant="outline" disabled={paymentBusy} onClick={() => void updatePaymentStatus("unpaid")}>Mark as unpaid</Button>}</div>
       </section>}
-      {proofToDelete && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="presentation"><section role="alertdialog" aria-modal="true" aria-labelledby="delete-proof-title" aria-describedby="delete-proof-description" className="w-full max-w-md border border-border bg-card p-6 shadow-2xl"><h2 id="delete-proof-title" className="text-lg font-medium">Delete this payment proof?</h2><p id="delete-proof-description" className="mt-2 text-sm leading-6 text-muted-foreground">This removes the file from Welp’s R2 bucket and invoice record. You cannot restore it from Welp after deletion.</p><div className="mt-6 flex justify-end gap-3"><Button variant="outline" disabled={paymentBusy} onClick={() => setProofToDelete(null)}>Keep file</Button><Button variant="destructive" disabled={paymentBusy} onClick={() => void removeProof()}>{paymentBusy ? "Deleting…" : "Delete proof"}</Button></div></section></div>}
+      {viewingProof && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" role="presentation" onClick={() => setViewingProof(null)}><section role="dialog" aria-modal="true" aria-labelledby="proof-view-title" className="flex h-[90vh] w-full max-w-5xl flex-col border border-border bg-card p-4" onClick={(event) => event.stopPropagation()}><div className="mb-3 flex items-center justify-between gap-4"><h2 id="proof-view-title" className="truncate text-sm font-medium">{viewingProof.file_name}</h2><Button variant="outline" onClick={() => setViewingProof(null)}>Close</Button></div>{viewingProof.content_type.startsWith("image/") ? <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-black"><img src={`/api/invoices/${id}/proofs/${viewingProof.id}`} alt={viewingProof.file_name} className="max-h-full max-w-full object-contain" /></div> : <iframe title={viewingProof.file_name} sandbox="" src={`/api/invoices/${id}/proofs/${viewingProof.id}`} className="min-h-0 flex-1 border-0 bg-white" />}</section></div>}
       <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />
     </main>
   )

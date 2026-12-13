@@ -20,11 +20,12 @@ interface Props {
   invoiceTitle?: string
   paymentUrl?: string | null
   paymentLinkExpiresAt?: Date | string | null
+  dueDate?: string | null
 }
 
 const money = (value: number, currency: string) => `${currency}${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-export default function EmailTemplate({ invoiceID, items, amount, issuerName, accountInformation, upiId, currency, invoiceTitle, paymentUrl, paymentLinkExpiresAt }: Props) {
+export default function EmailTemplate({ invoiceID, items, amount, issuerName, accountInformation, upiId, currency, invoiceTitle, paymentUrl, paymentLinkExpiresAt, dueDate }: Props) {
   const invoiceNumber = formatInvoiceNumber(invoiceID)
   const cell = { padding: "14px 12px", borderBottom: "1px solid #ededed", fontSize: "13px", lineHeight: "20px" }
   const headingCell = { ...cell, color: "#777777", fontSize: "10px", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" as const }
@@ -46,6 +47,7 @@ export default function EmailTemplate({ invoiceID, items, amount, issuerName, ac
             <Text style={{ margin: 0, color: "#777777", fontSize: "11px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" }}>Invoice {invoiceNumber}</Text>
             <Text style={{ margin: "10px 0 0", color: "#111111", fontSize: "28px", lineHeight: "36px", fontWeight: 500, letterSpacing: "-0.035em" }}>{invoiceTitle || `Invoice from ${issuerName}`}</Text>
             <Text style={{ margin: "8px 0 0", color: "#666666", fontSize: "14px", lineHeight: "22px" }}>Prepared by {issuerName}</Text>
+            {dueDate && <Text style={{ margin: "8px 0 0", color: "#666666", fontSize: "13px", lineHeight: "20px" }}>Due date: {new Date(`${dueDate}T00:00:00`).toLocaleDateString("en-IN", { dateStyle: "medium" })}</Text>}
 
             <table role="presentation" style={{ width: "100%", marginTop: "32px", borderCollapse: "collapse" }}>
               <thead><tr style={{ borderTop: "1px solid #e5e5e5", borderBottom: "1px solid #e5e5e5", textAlign: "left" }}>
@@ -73,9 +75,9 @@ export default function EmailTemplate({ invoiceID, items, amount, issuerName, ac
               <Text style={{ margin: 0, color: "#777777", fontSize: "10px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" }}>Payment information</Text>
               <Text style={{ margin: "10px 0 0", color: "#222222", fontSize: "13px", lineHeight: "21px", whiteSpace: "pre-wrap" }}>{accountInformation || "Please contact the invoice issuer for payment instructions."}</Text>
             </Section>
-            {paymentUrl && upiId && <Section style={{ marginTop: "18px", padding: "20px", border: "1px solid #d9eee5", backgroundColor: "#f4fbf7" }}>
-              <Text style={{ margin: 0, color: "#111111", fontSize: "15px", fontWeight: 600 }}>Pay directly with UPI</Text>
-              <Text style={{ margin: "8px 0 0", color: "#555555", fontSize: "13px", lineHeight: "20px" }}>Open the secure payment page to view payment instructions and scan the QR code. Confirm the payee and amount in your payment app.</Text>
+            {paymentUrl && <Section style={{ marginTop: "18px", padding: "20px", border: "1px solid #d9eee5", backgroundColor: "#f4fbf7" }}>
+              <Text style={{ margin: 0, color: "#111111", fontSize: "15px", fontWeight: 600 }}>{upiId ? "Payment instructions and proof" : "Payment proof"}</Text>
+              <Text style={{ margin: "8px 0 0", color: "#555555", fontSize: "13px", lineHeight: "20px" }}>{upiId ? "Open the secure payment page to view the payment instructions and QR code, or upload proof after paying. Confirm the payee and amount in your payment app." : "Open the secure payment page to upload proof after paying. The invoice sender will verify the transfer."}</Text>
               <table role="presentation" style={{ marginTop: "16px", borderCollapse: "collapse" }}><tbody><tr><td style={{ backgroundColor: "#111111", padding: "12px 18px" }}><a href={paymentUrl} style={{ color: "#ffffff", fontSize: "13px", fontWeight: 600, textDecoration: "none" }}>Open payment page</a></td></tr></tbody></table>
               {paymentLinkExpiresAt && <Text style={{ margin: "12px 0 0", color: "#666666", fontSize: "11px", lineHeight: "17px" }}>Suggested expiry: {new Date(paymentLinkExpiresAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}. The payment link remains usable after this date; please confirm late payments with the invoice sender.</Text>}
               <Text style={{ margin: "10px 0 0", color: "#666666", fontSize: "11px", lineHeight: "17px" }}>Welp does not receive or verify UPI payments. The invoice sender will check their account before marking this invoice paid.</Text>
@@ -88,4 +90,3 @@ export default function EmailTemplate({ invoiceID, items, amount, issuerName, ac
     </Html>
   )
 }
-

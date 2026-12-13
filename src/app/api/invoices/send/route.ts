@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import EmailTemplate from "@/app/emails/email";
-import { getSingleCustomer, getSingleInvoice, getUserBankInfo } from "@/app/db/actions";
+import { getSingleCustomer, getSingleInvoice, getUserBankInfo, markInvoiceSent } from "@/app/db/actions";
 import { getAuthenticatedUser } from "@/lib/require-user";
 import { formatInvoiceNumber } from "@/lib/invoice-number";
 
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     const parsedItems = JSON.parse(invoice.items);
     const hasUpiPaymentLink = user.nationality?.trim().toLowerCase() === "india" && Boolean(bankInfo.upi_id) && bankInfo.currency === "₹" && Boolean(invoice.payment_token);
     const publicBaseUrl = (process.env.WELP_APP_URL || req.nextUrl.origin).replace(/\/+$/, "");
-    const paymentUrl = hasUpiPaymentLink ? `${publicBaseUrl}/pay/${invoice.payment_token}` : null;
+    const paymentUrl = invoice.payment_token ? `${publicBaseUrl}/pay/${invoice.payment_token}` : null;
     const { data, error } = await resend.emails.send({
       from: fromEmail,
       to: [customer.email],
@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
         invoiceTitle: invoice.title,
         paymentUrl,
         paymentLinkExpiresAt: invoice.payment_link_expires_at,
+        dueDate: invoice.due_date,
       }),
     });
 
@@ -58,6 +59,8 @@ export async function POST(req: NextRequest) {
         { status: 500 },
       );
     }
+
+    await markInvoiceSent(id, user.id);
 
     return NextResponse.json({ message: "Email delivered!", data }, { status: 200 });
   } catch (error) {

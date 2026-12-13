@@ -41,6 +41,7 @@ export default function Dashboard() {
   const [upiAvailable, setUpiAvailable] = useState(false)
   const [enableUpi, setEnableUpi] = useState(false)
   const [paymentExpiryDays, setPaymentExpiryDays] = useState("7")
+  const [dueDate, setDueDate] = useState("")
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const router = useRouter()
 
@@ -114,6 +115,7 @@ export default function Dashboard() {
           total: getTotalAmount(),
           enableUpi,
           paymentExpiryDays,
+          dueDate: dueDate || null,
         }),
       })
       const data = await res.json()
@@ -196,6 +198,11 @@ export default function Dashboard() {
                     placeholder="e.g. Website redesign"
                     className="h-11 rounded-xl"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="dueDate">Due date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                  <Input id="dueDate" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-11 rounded-xl" />
+                  <p className="text-xs leading-5 text-muted-foreground">Invoices not marked paid by this date will show as overdue in your history.</p>
                 </div>
                 </div>
 

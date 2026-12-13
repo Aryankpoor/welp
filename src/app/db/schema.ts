@@ -1,4 +1,4 @@
-import { boolean, text, serial, pgTable, timestamp, numeric, integer } from "drizzle-orm/pg-core";
+import { boolean, text, serial, pgTable, timestamp, numeric, integer, date } from "drizzle-orm/pg-core";
 
 // Better Auth tables. Keep the property names aligned with Better Auth's
 // default Drizzle schema so its adapter can use them without custom mapping.
@@ -60,6 +60,9 @@ export const invoicesTable = pgTable("invoices", {
     items: text("items").notNull(),
     created_at: timestamp("created_at").defaultNow(),
     total_amount: numeric("total_amount").notNull(),
+    due_date: date("due_date", { mode: "string" }),
+    invoice_sent_at: timestamp("invoice_sent_at"),
+    downloaded_at: timestamp("downloaded_at"),
     // Public payment links use a random token instead of the sequential invoice id.
     payment_token: text("payment_token").unique(),
     payment_status: text("payment_status").notNull().default("unpaid"),

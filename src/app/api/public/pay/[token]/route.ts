@@ -17,21 +17,22 @@ export async function GET(_req: NextRequest, { params }: { params: { token: stri
       getUserNationality(invoice.owner_id),
     ]);
     const paymentInfo = bankInfo[0];
-    if (nationality?.trim().toLowerCase() !== "india" || !paymentInfo?.upi_id || paymentInfo.currency !== "₹") {
-      return NextResponse.json({ message: "UPI payment is not available for this invoice." }, { status: 404 });
-    }
+    const upiAvailable = nationality?.trim().toLowerCase() === "india" && Boolean(paymentInfo?.upi_id) && paymentInfo?.currency === "₹";
 
     return NextResponse.json({
       invoice: {
         title: invoice.title,
         amount: Number(invoice.total_amount),
+        currency: paymentInfo?.currency ?? "",
         createdAt: invoice.created_at,
         status: invoice.payment_status,
         expiresAt: invoice.payment_link_expires_at,
         accessedAt: invoice.payment_link_accessed_at,
         proofCount: proofs.filter((proof) => proof.uploaded).length,
+        dueDate: invoice.due_date,
       },
-      payee: { name: paymentInfo.account_name, upiId: paymentInfo.upi_id, currency: paymentInfo.currency },
+      upiAvailable,
+      payee: upiAvailable ? { name: paymentInfo.account_name, upiId: paymentInfo.upi_id, currency: paymentInfo.currency } : null,
     });
   } catch (error) {
     console.error("Unable to load public payment page", error);

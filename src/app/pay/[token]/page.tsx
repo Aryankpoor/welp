@@ -6,11 +6,12 @@ import QRCode from "qrcode";
 import { Check, Download, FileText, Loader2, Upload } from "lucide-react";
 
 interface PaymentData {
-  invoice: { title: string; amount: number; createdAt: string | null; status: string; expiresAt: string | null; accessedAt: string; proofCount: number };
-  payee: { name: string; upiId: string; currency: string };
+  invoice: { title: string; amount: number; currency: string; createdAt: string | null; status: string; expiresAt: string | null; accessedAt: string | null; proofCount: number; dueDate: string | null };
+  upiAvailable: boolean;
+  payee: { name: string; upiId: string; currency: string } | null;
 }
 
-const money = (value: number) => `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (value: number, currency: string) => `${currency}${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function PublicPaymentPage() {
   const { token } = useParams<{ token: string }>();
@@ -22,7 +23,7 @@ export default function PublicPaymentPage() {
   const [error, setError] = useState("");
 
   const upiLink = useMemo(() => {
-    if (!data) return "";
+    if (!data?.upiAvailable || !data.payee) return "";
     const query = new URLSearchParams({
       pa: data.payee.upiId,
       pn: data.payee.name,
@@ -54,7 +55,7 @@ export default function PublicPaymentPage() {
   }, [refresh, token]);
 
   useEffect(() => {
-    if (!upiLink) return;
+    if (!upiLink) { setQrDataUrl(""); return; }
     void QRCode.toDataURL(upiLink, { errorCorrectionLevel: "M", margin: 2, width: 248, color: { dark: "#111111", light: "#ffffff" } })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(""));
@@ -119,28 +120,30 @@ export default function PublicPaymentPage() {
         <header className="border-b border-border px-6 py-7 sm:px-10">
           <p className="page-eyebrow">Secure invoice payment page</p>
           <h1 className="text-2xl font-light tracking-tight sm:text-3xl">{data.invoice.title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Payment to {data.payee.name}</p>
+          {data.upiAvailable && data.payee && <p className="mt-2 text-sm text-muted-foreground">Payment to {data.payee.name}</p>}
           <p className="mt-6 text-xs uppercase tracking-[0.14em] text-muted-foreground">Amount due</p>
-          <p className="mt-1 text-4xl font-light tracking-tight">{money(data.invoice.amount)}</p>
+          <p className="mt-1 text-4xl font-light tracking-tight">{money(data.invoice.amount, data.invoice.currency)}</p>
         </header>
 
         <div className="grid gap-8 px-6 py-8 sm:grid-cols-[1fr_260px] sm:px-10">
-          <section>
+          {data.upiAvailable && data.payee ? <section>
             <h2 className="text-lg font-medium">Pay with UPI</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">Use the link on your phone or scan the QR code with a UPI app. Confirm the payee and amount inside your payment app before approving.</p>
-            <p className="mt-5 border border-border bg-background px-4 py-3 text-sm"><span className="text-muted-foreground">UPI ID</span><br /><span className="font-medium">{data.payee.upiId}</span></p>
             <p className="mt-3 text-xs leading-5 text-muted-foreground">Payment is made directly between you and the invoice sender. Welp does not receive or verify the transfer.</p>
             {isExpired && <p className="mt-5 border border-amber-500/40 bg-amber-500/5 p-4 text-sm text-amber-200">The suggested payment-link expiry has passed. The UPI link is still available; please confirm with the invoice sender before paying.</p>}
             {alreadyPaid && <p className="mt-5 border border-emerald-500/40 bg-emerald-500/5 p-4 text-sm">The invoice sender marked this invoice as paid.</p>}
             {claimed && <p className="mt-5 border border-border bg-background p-4 text-sm">Your payment claim was sent. The invoice sender still needs to verify the transfer.</p>}
-          </section>
+          </section> : <section>
+            <h2 className="text-lg font-medium">Payment proof</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">Use the payment instructions in the invoice to make your payment. Then attach a receipt or other proof here so the invoice sender can verify it.</p>
+          </section>}
 
-          <aside className="flex flex-col items-center border border-border bg-white p-4 text-slate-900">
+          {data.upiAvailable && data.payee && <aside className="flex flex-col items-center border border-border bg-white p-4 text-slate-900">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em]">Scan to pay</p>
             <p className="mb-3 text-center text-sm font-medium">{data.payee.upiId}</p>
             {qrDataUrl ? <img src={qrDataUrl} alt="UPI payment QR code" width={220} height={220} /> : <div className="flex h-[220px] w-[220px] items-center justify-center text-sm text-slate-500">Preparing QR…</div>}
             <p className="mt-3 text-center text-xs text-slate-600">Verify the payee and amount in your UPI app.</p>
-          </aside>
+          </aside>}
         </div>
 
         <section className="border-t border-border px-6 py-8 sm:px-10">
@@ -166,4 +169,3 @@ export default function PublicPaymentPage() {
     </main>
   );
 }
-

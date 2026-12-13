@@ -11,8 +11,10 @@ export const createInvoice = async (invoice: any) => {
     title: invoice.title,
     items: invoice.items,
     total_amount: invoice.total_amount,
-    payment_token: invoice.enable_upi ? randomUUID() : null,
+    // Every invoice gets a private, unguessable customer page for payment proof uploads.
+    payment_token: randomUUID(),
     payment_status: "unpaid",
+    due_date: invoice.due_date || null,
     payment_link_expires_at: invoice.enable_upi && invoice.payment_link_expires_at ? invoice.payment_link_expires_at : null,
   }).returning({ id: invoicesTable.id, payment_token: invoicesTable.payment_token });
   return created;
@@ -79,12 +81,30 @@ export const deleteInvoiceProof = async (proof_id: number, invoice_id: number) =
     .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)));
 };
 
-export const setInvoicePaymentStatus = async (invoice_id: number, owner_id: string, status: "paid" | "delayed") => {
+export const setInvoicePaymentStatus = async (invoice_id: number, owner_id: string, status: "paid" | "unpaid") => {
   const [updated] = await invoicesDB.update(invoicesTable)
     .set({ payment_status: status, payment_status_updated_at: new Date(), payment_paid_at: status === "paid" ? new Date() : null })
     .where(and(eq(invoicesTable.id, invoice_id), eq(invoicesTable.owner_id, owner_id)))
     .returning();
   return updated;
+};
+
+export const markInvoiceSent = async (invoice_id: number, owner_id: string) => {
+  const [updated] = await invoicesDB.update(invoicesTable)
+    .set({ invoice_sent_at: new Date() })
+    .where(and(eq(invoicesTable.id, invoice_id), eq(invoicesTable.owner_id, owner_id)))
+    .returning();
+  return updated;
+};
+
+export const markInvoiceDownloaded = async (invoice_id: number, owner_id: string) => {
+  const [updated] = await invoicesDB.update(invoicesTable)
+    .set({ downloaded_at: new Date() })
+    .where(and(eq(invoicesTable.id, invoice_id), eq(invoicesTable.owner_id, owner_id), isNull(invoicesTable.downloaded_at)))
+    .returning();
+  if (updated) return updated;
+  const [existing] = await getSingleInvoice(invoice_id, owner_id);
+  return existing;
 };
 
 export const markCustomerPaymentClaimed = async (token: string) => {

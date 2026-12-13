@@ -6,8 +6,9 @@ export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser(req.headers);
   if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
   try {
-    const invoices = await getUserInvoices(user.id);
-    return NextResponse.json({ message: "Invoices retrieved successfully!", invoices });
+    const [invoices, bankInfo] = await Promise.all([getUserInvoices(user.id), getUserBankInfo(user.id)]);
+    const upiEnabled = user.nationality?.trim().toLowerCase() === "india" && Boolean(bankInfo[0]?.upi_id) && bankInfo[0]?.currency === "₹";
+    return NextResponse.json({ message: "Invoices retrieved successfully!", invoices, upiEnabled });
   } catch (error) {
     console.error("Failed to fetch invoices", error);
     return NextResponse.json({ message: "An error occurred" }, { status: 500 });
@@ -17,8 +18,9 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedUser(req.headers);
   if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
-  const { customer, title, items, total, enableUpi, paymentExpiryDays } = await req.json();
+  const { customer, title, items, total, enableUpi, paymentExpiryDays, dueDate } = await req.json();
   if (!customer || typeof title !== "string" || !title.trim() || title.length > 200 || !Array.isArray(items) || !items.length || items.length > 100 || !Number.isFinite(Number(total)) || Number(total) <= 0) return NextResponse.json({ message: "Missing or invalid invoice details" }, { status: 400 });
+  if (dueDate !== undefined && dueDate !== null && (typeof dueDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || !Number.isFinite(new Date(`${dueDate}T00:00:00Z`).getTime()) || new Date(`${dueDate}T00:00:00Z`).toISOString().slice(0, 10) !== dueDate)) return NextResponse.json({ message: "Choose a valid invoice due date." }, { status: 400 });
   try {
     const customers = await getCustomers(user.id);
     if (!customers.some((entry) => entry.name === customer)) return NextResponse.json({ message: "Customer not found" }, { status: 404 });
@@ -37,6 +39,7 @@ export async function POST(req: NextRequest) {
       items: JSON.stringify(items),
       enable_upi: Boolean(enableUpi),
       payment_link_expires_at: expiresAt,
+      due_date: dueDate || null,
     });
     return NextResponse.json({ message: "New Invoice Created!", invoiceId: invoice.id }, { status: 201 });
   } catch (error) {
