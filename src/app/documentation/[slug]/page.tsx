@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
-const guides: Record<string, { title: string; intro: string; sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] }> = {
+const guides: Record<string, { title: string; intro: string; sections: { heading: string; paragraphs?: string[]; bullets?: string[] }[] }> = {
   "getting-started": { title: "Getting started", intro: "Welp is a workspace for keeping customer details and invoices together. Start with the account setup, then follow the same short loop whenever you bill someone.", sections: [
     { heading: "Your workspace", paragraphs: ["The left sidebar groups the main workspace, settings, help and guides, and policies. Create invoice starts a new invoice; Invoices lists saved invoices; Customers stores reusable billing details.", "The first-time walkthrough opens for a new account. It can be skipped and replayed at any time from Help Center or the First-time guide link."] },
     { heading: "A typical billing flow", paragraphs: ["Add a customer, create an invoice with one or more line items, review the generated document, then download or email it. When payment arrives, verify it in your own account and record the received amount on the invoice."] },
