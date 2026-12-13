@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import QRCode from "qrcode";
-import { Check, Download, ExternalLink, FileText, Loader2, Upload } from "lucide-react";
+import { Check, Download, FileText, Loader2, Upload } from "lucide-react";
 
 interface PaymentData {
   invoice: { title: string; amount: number; createdAt: string | null; status: string; expiresAt: string | null; accessedAt: string; proofCount: number };
@@ -37,7 +37,9 @@ export default function PublicPaymentPage() {
     const response = await fetch(`/api/public/pay/${token}`, { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || "Payment page could not be loaded.");
-    setData(payload);
+    setData((current) => current
+      ? { ...payload, invoice: { ...payload.invoice, proofCount: Math.max(current.invoice.proofCount, payload.invoice.proofCount) } }
+      : payload);
   }, [token]);
 
   useEffect(() => {
@@ -64,6 +66,7 @@ export default function PublicPaymentPage() {
     try {
       const currentCount = data.invoice.proofCount;
       if (currentCount + files.length > 5) throw new Error("You can attach up to five proof files to this invoice.");
+      let uploadedCount = 0;
       for (const file of files) {
         const prepared = await fetch(`/api/public/pay/${token}/proofs/upload-url`, {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -78,8 +81,10 @@ export default function PublicPaymentPage() {
         });
         const confirmation = await confirmed.json();
         if (!confirmed.ok) throw new Error(confirmation.message || `Could not confirm ${file.name}.`);
+        uploadedCount += 1;
       }
       setFiles([]);
+      setData((current) => current ? { ...current, invoice: { ...current.invoice, proofCount: current.invoice.proofCount + uploadedCount } } : current);
       await refresh();
       setMessage("Proof attached. You can now tell the invoice sender you’ve completed the payment.");
     } catch (reason) {
@@ -124,7 +129,6 @@ export default function PublicPaymentPage() {
             <h2 className="text-lg font-medium">Pay with UPI</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">Use the link on your phone or scan the QR code with a UPI app. Confirm the payee and amount inside your payment app before approving.</p>
             <p className="mt-5 border border-border bg-background px-4 py-3 text-sm"><span className="text-muted-foreground">UPI ID</span><br /><span className="font-medium">{data.payee.upiId}</span></p>
-            <a href={upiLink} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90">Open UPI app <ExternalLink className="h-4 w-4" /></a>
             <p className="mt-3 text-xs leading-5 text-muted-foreground">Payment is made directly between you and the invoice sender. Welp does not receive or verify the transfer.</p>
             {isExpired && <p className="mt-5 border border-amber-500/40 bg-amber-500/5 p-4 text-sm text-amber-200">The suggested payment-link expiry has passed. The UPI link is still available; please confirm with the invoice sender before paying.</p>}
             {alreadyPaid && <p className="mt-5 border border-emerald-500/40 bg-emerald-500/5 p-4 text-sm">The invoice sender marked this invoice as paid.</p>}
@@ -133,6 +137,7 @@ export default function PublicPaymentPage() {
 
           <aside className="flex flex-col items-center border border-border bg-white p-4 text-slate-900">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em]">Scan to pay</p>
+            <p className="mb-3 text-center text-sm font-medium">{data.payee.upiId}</p>
             {qrDataUrl ? <img src={qrDataUrl} alt="UPI payment QR code" width={220} height={220} /> : <div className="flex h-[220px] w-[220px] items-center justify-center text-sm text-slate-500">Preparing QR…</div>}
             <p className="mt-3 text-center text-xs text-slate-600">Verify the payee and amount in your UPI app.</p>
           </aside>
@@ -161,3 +166,4 @@ export default function PublicPaymentPage() {
     </main>
   );
 }
+
