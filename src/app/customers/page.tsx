@@ -8,11 +8,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Loader2, Trash2, UserPlus, Users } from "lucide-react"
+import { Loader2, Pencil, Trash2, UserPlus, Users } from "lucide-react"
 import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 interface Customer {
-  id: string
+  id: number
   name: string
   email: string
   address: string
@@ -26,6 +27,11 @@ export default function Component() {
   const [loading, setLoading] = useState(false)
   const [customers, setCustomers] = useState<Customer[]>([])
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
+  const [editName, setEditName] = useState("")
+  const [editEmail, setEditEmail] = useState("")
+  const [editAddress, setEditAddress] = useState("")
+  const [editBusy, setEditBusy] = useState(false)
 
   const fetchCustomers = useCallback(async () => {
     try {
@@ -74,7 +80,7 @@ export default function Component() {
     }
   }
 
-  const deleteCustomer = async (customerId: string) => {
+  const deleteCustomer = async (customerId: number) => {
     try {
       const response = await fetch(`/api/customers/${customerId}`, {
         method: "DELETE",
@@ -89,6 +95,35 @@ export default function Component() {
     } catch (err) {
       console.error("Failed to delete customer:", err)
       setFeedback({ kind: "error", title: "Couldn’t remove customer", message: err instanceof Error ? err.message : "Please try again in a moment." })
+    }
+  }
+
+  const openEditCustomer = (customer: Customer) => {
+    setEditingCustomer(customer)
+    setEditName(customer.name)
+    setEditEmail(customer.email)
+    setEditAddress(customer.address)
+  }
+
+  const saveCustomer = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!editingCustomer) return
+    setEditBusy(true)
+    try {
+      const response = await fetch(`/api/customers/${editingCustomer.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editName, email: editEmail, address: editAddress }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Customer details could not be updated.")
+      setEditingCustomer(null)
+      setFeedback({ title: "Customer updated", message: data.message || "The customer and linked invoices now use these details." })
+      await fetchCustomers()
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t update customer", message: error instanceof Error ? error.message : "Please try again." })
+    } finally {
+      setEditBusy(false)
     }
   }
 
@@ -189,13 +224,20 @@ export default function Component() {
                       <TableCell>{customer.address}</TableCell>
                       <TableCell className="text-right">
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          className="rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          variant="outline"
+                          size="sm"
+                          className="mr-2 rounded-lg"
+                          onClick={() => openEditCustomer(customer)}
+                        >
+                          <Pencil className="mr-1.5 h-4 w-4" />Edit
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="rounded-lg text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => deleteCustomer(customer.id)}
                         >
-                          <Trash2 className="h-4 w-4" />
-                          <span className="sr-only">Delete customer</span>
+                          <Trash2 className="mr-1.5 h-4 w-4" />Delete
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -207,6 +249,17 @@ export default function Component() {
           </CardContent>
         </Card>
       </div>
+      <Dialog open={Boolean(editingCustomer)} onOpenChange={(open) => { if (!open && !editBusy) setEditingCustomer(null) }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit customer</DialogTitle><DialogDescription>Changes to the customer’s name also update invoices linked to this customer.</DialogDescription></DialogHeader>
+          <form onSubmit={saveCustomer} className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="edit-customer-name">Name</Label><Input id="edit-customer-name" value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={200} required /></div>
+            <div className="space-y-2"><Label htmlFor="edit-customer-email">Email</Label><Input id="edit-customer-email" type="email" value={editEmail} onChange={(event) => setEditEmail(event.target.value)} maxLength={254} required /></div>
+            <div className="space-y-2"><Label htmlFor="edit-customer-address">Billing address</Label><Textarea id="edit-customer-address" value={editAddress} onChange={(event) => setEditAddress(event.target.value)} maxLength={2000} required /></div>
+            <DialogFooter><Button type="button" variant="outline" disabled={editBusy} onClick={() => setEditingCustomer(null)}>Cancel</Button><Button type="submit" disabled={editBusy}>{editBusy ? "Saving…" : "Save changes"}</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />
     </main>
   )

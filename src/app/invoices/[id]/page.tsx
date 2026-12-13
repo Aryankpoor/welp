@@ -4,10 +4,10 @@ import React, { useRef, useEffect, useCallback, useState } from "react"
 import { useReactToPrint } from "react-to-print"
 import InvoiceTable from "@/app/components/InvoiceTable"
 import { useCurrentUser } from "@/lib/use-current-user"
-import { useParams, useSearchParams } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Download, ExternalLink, Eye, FileText, Send } from "lucide-react"
+import { ArrowLeft, Download, ExternalLink, Eye, FileText, Pencil, Plus, Send, Trash2 } from "lucide-react"
 import Link from "next/link"
 import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
 import { formatInvoiceNumber } from "@/lib/invoice-number"
@@ -31,6 +31,7 @@ interface BankInfo {
 
 interface Invoice {
   id: string
+  customer_id: string
   title: string
   total_amount: number
   currency: string
@@ -58,6 +59,7 @@ export default function Invoices() {
   const { isLoaded, isSignedIn, user } = useCurrentUser()
   const { id } = useParams<{ id: string }>()
   const searchParams = useSearchParams()
+  const router = useRouter()
   const [customer, setCustomer] = useState<Customer | undefined>()
   const [bankInfo, setBankInfo] = useState<BankInfo | undefined>()
   const [invoice, setInvoice] = useState<Invoice | undefined>()
@@ -68,6 +70,14 @@ export default function Invoices() {
   const [partialAmount, setPartialAmount] = useState("")
   const [disabled, setDisabled] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
+  const [editBusy, setEditBusy] = useState(false)
+  const [editCustomers, setEditCustomers] = useState<{ id: number; name: string }[]>([])
+  const [editCustomerName, setEditCustomerName] = useState("")
+  const [editTitle, setEditTitle] = useState("")
+  const [editDueDate, setEditDueDate] = useState("")
+  const [editItems, setEditItems] = useState<{ id: string; name: string; cost: number; quantity: number }[]>([])
+  const editQueryInitialized = useRef(false)
   const name = searchParams.get("customer") as string
   const contentRef = useRef<HTMLDivElement>(null)
   const reactToPrintFn = useReactToPrint({ contentRef, onAfterPrint: () => { void fetch(`/api/invoices/${id}/downloaded`, { method: "POST" }) } })
@@ -84,15 +94,17 @@ export default function Invoices() {
 
   const getAllInvoiceData = useCallback(async () => {
     try {
-      const [customerData, bankInfoData, invoiceData] = await Promise.all([
+      const [customerData, bankInfoData, invoiceData, customersData] = await Promise.all([
         fetchData<any>(`/api/customers/single?name=${name}`),
         fetchData<any>("/api/bank-info"),
         fetchData<any>(`/api/invoices/single?id=${id}`),
+        fetchData<any>("/api/customers"),
       ])
       setCustomer(customerData?.customer[0])
       setBankInfo(bankInfoData?.bankInfo[0])
       setInvoice(invoiceData?.invoice[0])
       setProofs(invoiceData?.proofs ?? [])
+      setEditCustomers(customersData?.customers ?? [])
     } catch (error) {
       console.error(error)
     }
@@ -101,6 +113,47 @@ export default function Invoices() {
   useEffect(() => {
     if (user) void getAllInvoiceData()
   }, [user, getAllInvoiceData])
+
+  const openEditInvoice = useCallback(() => {
+    if (!invoice) return
+    setEditCustomerName(invoice.customer_id || name || "")
+    setEditTitle(invoice.title)
+    setEditDueDate(invoice.due_date || "")
+    try {
+      setEditItems(JSON.parse(invoice.items).map((item: any, index: number) => ({ id: String(item.id || `line-${index}`), name: String(item.name || ""), cost: Number(item.cost), quantity: Number(item.quantity) })))
+    } catch {
+      setEditItems([])
+    }
+    setEditOpen(true)
+  }, [invoice, name])
+
+  useEffect(() => {
+    if (!invoice || searchParams.get("edit") !== "1" || editQueryInitialized.current) return
+    editQueryInitialized.current = true
+    openEditInvoice()
+  }, [invoice, name, openEditInvoice, searchParams])
+
+  const saveInvoice = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setEditBusy(true)
+    try {
+      const response = await fetch(`/api/invoices/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerName: editCustomerName, title: editTitle, dueDate: editDueDate || null, items: editItems }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.message || "Invoice could not be updated.")
+      setInvoice(result.invoice)
+      setEditOpen(false)
+      router.replace(`/invoices/${id}?customer=${encodeURIComponent(editCustomerName)}`)
+      setFeedback({ title: "Invoice updated", message: result.message || "Your changes have been saved." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t update invoice", message: error instanceof Error ? error.message : "Please try again." })
+    } finally {
+      setEditBusy(false)
+    }
+  }
 
   const handleSendInvoice = async () => {
     try {
@@ -146,6 +199,7 @@ export default function Invoices() {
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div><Link href="/history" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Back to invoices</Link><p className="page-eyebrow">View</p><h1 className="page-title">{formatInvoiceNumber(id)}</h1></div>
         <div className="flex gap-2">
+          <Button variant="outline" className="rounded-xl" onClick={openEditInvoice} disabled={invoice?.payment_status !== "unpaid" || proofs.length > 0}><Pencil className="mr-2 h-4 w-4" />Edit invoice</Button>
           <Button variant="outline" className="rounded-xl" onClick={() => reactToPrintFn()}><Download className="mr-2 h-4 w-4" />Download</Button>
           <Button className="rounded-xl" onClick={handleSendInvoice} disabled={disabled}><Send className="mr-2 h-4 w-4" />{disabled ? "Sending…" : "Send invoice"}</Button>
         </div>
@@ -184,6 +238,35 @@ export default function Invoices() {
         {proofs.length > 0 && <div className="mt-6"><h3 className="text-sm font-medium">Customer payment proof</h3><p className="mt-1 text-xs text-muted-foreground">View files here or download a copy. Verify the transfer independently.</p><div className="mt-3 divide-y border border-border">{proofs.map((proof) => <div key={proof.id} className="px-4 py-3"><div className="flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm"><FileText className="h-4 w-4 text-muted-foreground" />{proof.file_name}<span className="text-xs text-muted-foreground">({(proof.file_size / 1024 / 1024).toFixed(1)} MB)</span></span><span className="flex items-center gap-4"><button type="button" onClick={() => setViewingProof(proof)} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Eye className="h-4 w-4" />View</button><a href={`/api/invoices/${id}/proofs/${proof.id}?download=1`} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Download className="h-4 w-4" />Download</a></span></div></div>)}</div><p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">The following is the attached proof of payment by the customer. Please verify payment before marking the invoice as paid.</p></div>}
         <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-5"><Button disabled={paymentBusy || invoice.payment_status === "paid"} onClick={() => { setPartialAmount(""); setPaymentDialogOpen(true) }}>{invoice.payment_status === "partial" ? "Update payment received" : "Mark as paid"}</Button>{(invoice.payment_status === "paid" || invoice.payment_status === "partial") && <Button variant="outline" disabled={paymentBusy} onClick={() => void updatePaymentStatus("unpaid")}>Mark as unpaid</Button>}</div>
       </section>}
+      <Dialog open={editOpen} onOpenChange={(open) => {
+        if (!open && !editBusy) {
+          setEditOpen(false)
+          router.replace(`/invoices/${id}?customer=${encodeURIComponent(editCustomerName || name)}`)
+        }
+      }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Edit invoice</DialogTitle><DialogDescription>Update the invoice details and line items. Invoices with recorded payments or customer-submitted proof cannot be edited. If you already emailed this invoice, send it again after saving so the customer receives the revision.</DialogDescription></DialogHeader>
+          {(invoice?.payment_status !== "unpaid" || proofs.length > 0) && <p className="border border-amber-500/40 bg-amber-500/5 p-3 text-sm">This invoice has a recorded payment or submitted payment proof, so its details are locked to preserve the payment record.</p>}
+          <form onSubmit={saveInvoice} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2"><Label htmlFor="edit-invoice-customer">Customer</Label><select id="edit-invoice-customer" value={editCustomerName} onChange={(event) => setEditCustomerName(event.target.value)} className="h-11 w-full border border-input bg-background px-3 text-sm" required>{editCustomers.map((entry) => <option key={entry.id} value={entry.name}>{entry.name}</option>)}</select></div>
+              <div className="space-y-2"><Label htmlFor="edit-invoice-due-date">Due date <span className="text-muted-foreground">(optional)</span></Label><Input id="edit-invoice-due-date" type="date" value={editDueDate} onChange={(event) => setEditDueDate(event.target.value)} /></div>
+            </div>
+            <div className="space-y-2"><Label htmlFor="edit-invoice-title">Invoice title</Label><Input id="edit-invoice-title" value={editTitle} onChange={(event) => setEditTitle(event.target.value)} maxLength={200} required /></div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3"><Label>Line items</Label><Button type="button" variant="outline" size="sm" onClick={() => setEditItems((items) => [...items, { id: `line-${Date.now()}`, name: "", cost: 1, quantity: 1 }])}><Plus className="mr-1 h-4 w-4" />Add item</Button></div>
+              {editItems.map((item, index) => <div key={item.id} className="grid gap-2 border border-border p-3 sm:grid-cols-[minmax(0,1fr)_7rem_6rem_auto]">
+                <div className="space-y-1"><Label htmlFor={`edit-item-name-${index}`}>Name</Label><Input id={`edit-item-name-${index}`} value={item.name} onChange={(event) => setEditItems((items) => items.map((candidate, i) => i === index ? { ...candidate, name: event.target.value } : candidate))} maxLength={200} required /></div>
+                <div className="space-y-1"><Label htmlFor={`edit-item-cost-${index}`}>Cost</Label><Input id={`edit-item-cost-${index}`} type="number" min="0.01" step="0.01" value={item.cost} onChange={(event) => setEditItems((items) => items.map((candidate, i) => i === index ? { ...candidate, cost: Number(event.target.value) } : candidate))} required /></div>
+                <div className="space-y-1"><Label htmlFor={`edit-item-quantity-${index}`}>Quantity</Label><Input id={`edit-item-quantity-${index}`} type="number" min="1" step="1" value={item.quantity} onChange={(event) => setEditItems((items) => items.map((candidate, i) => i === index ? { ...candidate, quantity: Number(event.target.value) } : candidate))} required /></div>
+                <Button type="button" variant="ghost" size="icon" className="self-end text-destructive" aria-label={`Remove item ${index + 1}`} disabled={editItems.length <= 1} onClick={() => setEditItems((items) => items.filter((_, i) => i !== index))}><Trash2 className="h-4 w-4" /></Button>
+              </div>)}
+            </div>
+            <p className="text-right text-sm text-muted-foreground">New total: <strong className="text-foreground">{invoice?.currency}{editItems.reduce((sum, item) => sum + item.cost * item.quantity, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></p>
+            <DialogFooter><Button type="button" variant="outline" disabled={editBusy} onClick={() => { setEditOpen(false); router.replace(`/invoices/${id}?customer=${encodeURIComponent(editCustomerName || name)}`) }}>Cancel</Button><Button type="submit" disabled={editBusy || editItems.length === 0 || invoice?.payment_status !== "unpaid" || proofs.length > 0}>{editBusy ? "Saving…" : "Save invoice"}</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}><DialogContent><DialogHeader><DialogTitle>Record payment received</DialogTitle><DialogDescription>Choose whether this invoice was paid in full or record the total amount received so far. Welp does not verify the transfer.</DialogDescription></DialogHeader><div className="space-y-3"><p className="text-sm text-muted-foreground">Invoice total: {invoice?.currency}{Number(invoice?.total_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p><div className="space-y-2"><Label htmlFor="partial-amount">Total received so far</Label><Input id="partial-amount" type="number" inputMode="decimal" min="0.01" max={Math.max(0, Number(invoice?.total_amount || 0) - 0.01)} step="0.01" value={partialAmount} onChange={(event) => setPartialAmount(event.target.value)} placeholder="e.g. 125.50" /><p className="text-xs text-muted-foreground">Enter a positive amount below the invoice total. Decimals are supported.</p></div></div><DialogFooter className="gap-2 sm:gap-2"><Button type="button" variant="outline" disabled={paymentBusy || !canRecordPartial} onClick={() => void updatePaymentStatus("partial", partialAmountNumber)}>{paymentBusy ? "Saving…" : "Record partial payment"}</Button><Button type="button" disabled={paymentBusy} onClick={() => void updatePaymentStatus("paid")}>{paymentBusy ? "Saving…" : "Paid in full"}</Button></DialogFooter></DialogContent></Dialog>
       {viewingProof && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" role="presentation" onClick={() => setViewingProof(null)}><section role="dialog" aria-modal="true" aria-labelledby="proof-view-title" className="flex h-[90vh] w-full max-w-5xl flex-col border border-border bg-card p-4" onClick={(event) => event.stopPropagation()}><div className="mb-3 flex items-center justify-between gap-4"><h2 id="proof-view-title" className="truncate text-sm font-medium">{viewingProof.file_name}</h2><Button variant="outline" onClick={() => setViewingProof(null)}>Close</Button></div>{viewingProof.content_type.startsWith("image/") ? <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-black"><img src={`/api/invoices/${id}/proofs/${viewingProof.id}`} alt={viewingProof.file_name} className="max-h-full max-w-full object-contain" /></div> : <iframe title={viewingProof.file_name} src={`/api/invoices/${id}/proofs/${viewingProof.id}`} className="min-h-0 flex-1 border-0 bg-white" />}</section></div>}
       <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />

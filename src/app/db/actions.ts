@@ -1,4 +1,4 @@
-import { invoicesDB, customersDB, bankInfoDB } from ".";
+import { db, invoicesDB, customersDB, bankInfoDB } from ".";
 import { invoicesTable, customersTable, bankInfoTable, paymentProofsTable, proofRetentionSettings, userNotifications, user } from "./schema";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -20,6 +20,26 @@ export const createInvoice = async (invoice: any) => {
     payment_link_expires_at: invoice.enable_upi && invoice.payment_link_expires_at ? invoice.payment_link_expires_at : null,
   }).returning({ id: invoicesTable.id, payment_token: invoicesTable.payment_token });
   return created;
+};
+
+export const updateInvoice = async (invoiceId: number, ownerId: string, invoice: {
+  customer_id: string; title: string; items: string; total_amount: string; due_date: string | null;
+}) => {
+  const [updated] = await invoicesDB.update(invoicesTable).set({
+    customer_id: invoice.customer_id,
+    title: invoice.title,
+    items: invoice.items,
+    total_amount: invoice.total_amount,
+    due_date: invoice.due_date,
+  }).where(and(eq(invoicesTable.id, invoiceId), eq(invoicesTable.owner_id, ownerId))).returning();
+  return updated;
+};
+
+export const deleteInvoice = async (invoiceId: number, ownerId: string) => {
+  const [deleted] = await invoicesDB.delete(invoicesTable)
+    .where(and(eq(invoicesTable.id, invoiceId), eq(invoicesTable.owner_id, ownerId)))
+    .returning({ id: invoicesTable.id });
+  return deleted;
 };
 
 // Get a user's invoices.
@@ -204,6 +224,23 @@ export const addCustomer = async (customer: Customer) => {
     name: customer.name,
     email: customer.email,
     address: customer.address,
+  });
+};
+
+export const updateCustomer = async (id: number, ownerId: string, oldName: string, customer: { name: string; email: string; address: string }) => {
+  return await db.transaction(async (tx) => {
+    const [updated] = await tx.update(customersTable).set({
+      name: customer.name,
+      email: customer.email,
+      address: customer.address,
+    }).where(and(eq(customersTable.id, id), eq(customersTable.owner_id, ownerId))).returning();
+    if (updated) {
+      // Invoice rows keep the customer name as their historical customer reference.
+      // Keep that reference aligned so past invoices resolve to the edited contact.
+      await tx.update(invoicesTable).set({ customer_id: customer.name })
+        .where(and(eq(invoicesTable.owner_id, ownerId), eq(invoicesTable.customer_id, oldName)));
+    }
+    return updated;
   });
 };
 

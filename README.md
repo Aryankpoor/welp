@@ -4,83 +4,210 @@
 
 ### Invoicing that keeps the busywork out of the way.
 
-A clean workspace for customer records, itemized invoices, and the follow-up that comes with getting paid.
+A focused billing workspace for managing customers, preparing polished invoices, sending them by email, and keeping track of payment follow-up.
 
-[Open Welp](https://welp.co.in) · [View source](https://github.com/Aryankpoor/welp)
+[Open Welp](https://welp.co.in) · [Source code](https://github.com/Aryankpoor/welp) · [Help Center](https://welp.co.in/help) · [Policies](https://welp.co.in/legal/terms)
 
 </div>
 
 ---
 
-## The idea
+## Contents
 
-Small businesses, independent makers, and freelancers often end up stitching billing together from spreadsheets, notes, and old email threads. Welp brings the recurring parts of that workflow together: remember who you bill, describe what you did, produce a readable invoice, and find it again later.
+- [What Welp does](#what-welp-does)
+- [Product guide](#product-guide)
+- [Invoice and payment lifecycle](#invoice-and-payment-lifecycle)
+- [Privacy and account controls](#privacy-and-account-controls)
+- [Security and abuse controls](#security-and-abuse-controls)
+- [Technology and architecture](#technology-and-architecture)
+- [Repository map](#repository-map)
+- [Local development](#local-development)
+- [Environment variables](#environment-variables)
+- [Database workflow](#database-workflow)
+- [Cloudflare R2 setup](#cloudflare-r2-setup)
+- [Deployment](#deployment)
+- [Known boundaries](#known-boundaries)
+- [Contributing](#contributing)
 
-The goal is a workspace that feels focused. A user should be able to move from the home page to a customer or invoice without hunting through menus, and an invoice should be understandable both on screen and in the recipient's inbox.
+## What Welp does
 
-## A tour of the workspace
+Welp brings together the everyday work around billing: save customer details, create itemized invoices, review and download them, email a formatted copy, and return later to update or remove an invoice. The workspace is designed for independent professionals and small teams that want a clear record without building a process from spreadsheets and email threads.
 
-### Home
+Welp can include payment instructions with an invoice. For eligible creators in India, it supports manual UPI instructions and a QR code. Welp does not act as a payment gateway, hold money, or verify that a transfer settled.
 
-After signing in, users land on a dedicated home page rather than being dropped into invoice creation. It acts as a launch point into the workspace's main areas. A persistent, fixed left sidebar keeps those destinations available while moving around the app.
+## Product guide
+
+### Accounts and navigation
+
+Create an account with your name, selected country, email, and password. Email verification is required. Once signed in, the fixed sidebar leads to the home page, invoice creation, invoice history, customers, settings, Help Center, documentation, and policy pages. The first-time walkthrough can be skipped and replayed from the Help Center.
+
+The public landing page, legal pages, and documentation are separate from the private workspace. Account and workspace API requests require a valid Better Auth session.
 
 ### Customers
 
-Customer records keep the information needed for repeat billing together. Users can add and review customer details, then select an existing customer while preparing an invoice instead of entering the same information repeatedly.
+Add a customer's name, email address, and billing address once, then select that customer during invoice creation. From Customers, you can edit those details or remove the customer record. Renaming a customer also updates the saved customer name on their linked invoices so those invoices continue to resolve to the edited record.
 
-### Invoices
+### Create an invoice
 
-The invoice workflow collects a title, a customer, and line items. Each line item has a name, quantity, and rate; the interface presents the line values and total in a clear hierarchy. Saved invoices remain available in the invoice history for later review.
+1. Add your sender payment information in **Settings → Payment options**.
+2. Open **Create invoice** and choose one of your saved customers.
+3. Enter an invoice title and optional due date.
+4. Add one or more line items. Each item has a name, unit cost, and whole-number quantity; Welp calculates the line price and invoice total.
+5. If available, opt into manual UPI instructions and choose a suggested link expiry. The expiry is informational; the page remains available after that date.
+6. Review the invoice, then download it or send it to the customer's email address.
 
-From there, an invoice can be previewed, downloaded, or sent by email. The email delivery includes a formatted invoice rather than a plain-text summary. Eligible creators who selected India, saved a UPI ID, and invoice in INR can add a manual UPI payment page with a QR code and a suggested expiry.
+Invoice numbers use the invoice's sequential database ID with a display prefix and zero padding, for example `INV-000017`. The invoice stores a currency snapshot at creation so later payment-option changes do not relabel an older invoice.
 
-Recipients can open the UPI app or scan the QR, upload up to five JPG, PNG, WEBP, or PDF proof files (10 MB each), and mark that they completed payment. Proof uploads use short-lived presigned URLs to a private Cloudflare R2 bucket. The invoice creator sees link access, the customer's claim, and the attached files, then must independently verify their bank or UPI account and mark the invoice paid or delayed. A payment-link expiry is informational: the link remains usable after it passes.
+### Review, edit, and delete invoices
+
+**Invoice history** lists saved invoices, their amounts and currencies, and the most relevant activity or payment state. Use **View** to open an invoice, **Edit** to change its customer, title, due date, or line items, and **Delete** to permanently remove it.
+
+Editing is limited to unpaid invoices with no uploaded customer proof, so changes do not rewrite a recorded payment or the details associated with submitted proof. If a revised invoice had already been emailed, send it again after saving; Welp does not silently email revisions. A paid or partially paid invoice must first be returned to an editable unpaid state by correcting its payment status.
+
+Deleting an invoice is permanent. The confirmation explains that the invoice and its attached payment proof files will be removed. Download a copy before deletion if you need one. The action also removes the invoice's private payment page.
+
+### Send and download
+
+The invoice view renders a printable invoice with issuer and customer information, line items, totals, optional due date, saved currency, and the configured invoice logo. **Download** uses the browser's print-to-PDF flow. **Send invoice** delivers a formatted email through Resend to the saved customer email. If a payment page is available, the email links to it; the sender's UPI ID is not printed directly in the email body.
+
+### Payment options and manual UPI
+
+Invoice creation and email delivery are not gated on country. The creator selects their country during registration and can change it in **Settings → Profile**. UPI setup is offered only when the selected country is India. Add a valid UPI ID in **Settings → Payment options** before enabling UPI on an invoice. The creator can choose whether the UPI ID appears on the invoice itself.
+
+The recipient's private, unguessable payment page shows invoice details, payment status, and—when the creator is eligible—UPI instructions and a QR code. The recipient can upload up to five proof files (JPG, PNG, WEBP, or PDF, up to 10 MB each) and then report that they completed payment. For invoices without UPI, the page still supports proof upload and customer payment reporting, but it does not show UPI details or UPI link activity.
+
+Customer-reported payment is not the same as a verified payment. The invoice creator must inspect the proof and check their own bank or UPI account before recording a full or partial payment. Welp does not move funds or confirm a transfer. Payment-link access can be recorded for eligible UPI invoices; a visit alone does not show that the customer paid.
+
+### Record full, partial, and reversed payments
+
+On an invoice view, the creator can record the invoice as paid in full or enter a partial amount received. A partial amount must be greater than zero and less than the invoice total; decimals are supported. Invoice history displays partial amounts with the saved currency. If a payment is reversed or recorded incorrectly, the creator can mark the invoice unpaid again and update the record.
+
+Due dates are optional. An unpaid invoice past its due date is shown as overdue in history. The date does not disable the payment page or prevent a late payment.
+
+### Custom invoice logo
+
+Add or replace an invoice logo in **Settings → Payment options**. Welp accepts common image formats and serves the saved logo through the private invoice-payment context. Removing the logo stops it from appearing on newly rendered invoice views and emails.
+
+### Help Center and documentation
+
+The Help Center contains direct links to the feature guide, a replay control for the first-time walkthrough, a visible support form, and the support email address. Documentation is divided into short topic pages for onboarding, customers, invoices, payments, proof and status, settings, privacy controls, and developer setup.
 
 ### Settings
 
-Account settings provide a place for account details and the billing information used on invoices. Keep this information current so newly prepared invoices carry the right sender details.
+- **Profile:** manage the name, verified email, selected country, privacy settings, data export, and account deletion.
+- **Payment options:** manage sender/account information, currency, UPI ID and invoice visibility, and the custom invoice logo.
 
-### Interaction details
+## Invoice and payment lifecycle
 
-The interface uses a dark, high-contrast visual system with square corners and restrained borders. Important actions provide in-app dialog or status feedback instead of default browser alert boxes. The navigation is intentionally persistent and non-collapsible so the workspace stays predictable.
+The usual flow is:
 
-## Typical workflow
+```text
+Create invoice → Review/download or email → Recipient opens payment page
+                                      ↓
+                     Optional proof upload and customer report
+                                      ↓
+                Creator verifies funds independently and records status
+```
 
-1. Create an account or sign in at [welp.co.in](https://welp.co.in).
-2. Add the customer you are billing, including the details needed for the invoice.
-3. Open invoice creation and select that customer.
-4. Add a title and one or more named line items with quantities and rates.
-5. Review the invoice and its calculated total.
-6. Save it, download a copy, or email it to the customer.
-7. Find the saved invoice later in the invoice history.
+Typical invoice states include awaiting payment, customer-reported payment, partial payment, paid, and overdue. Opening a page, uploading proof, or submitting a customer report does not mark an invoice paid. Only the creator's authenticated payment-status action records full, partial, or unpaid status.
 
-## Technology
+## Privacy and account controls
 
-| Area | Technology |
+Welp publishes separate Terms, Privacy Notice, and Data Retention pages. Signup requires acceptance of the Terms and records the accepted policy version and timestamp.
+
+Creators can choose an uploaded-proof retention period from 3 to 1,825 days, or choose no automatic expiry. The default is 365 days. A scheduled task checks proof expiry, removes eligible proof objects and records, and creates in-app notices and email notices when email delivery is configured. The retention setting applies to payment proof files; it is not a universal expiry policy for invoices, customer records, or account data.
+
+The **Download my data** flow estimates bundle size and preparation time, then produces a ZIP containing a readable PDF summary, structured JSON, uploaded payment proofs, and the invoice logo when present. The online export has a 45 MB limit; contact support if a larger export is needed.
+
+Account deletion removes active Welp account rows and associated private R2 files. Welp does not currently maintain a separate legal archive. Copies already delivered to recipients and data in infrastructure backups or provider logs may continue under their respective retention periods. Review the live policy pages before using the product for records that must be retained by law; the repository's policy text is product documentation, not legal advice.
+
+## Security and abuse controls
+
+- Authentication and session checks protect workspace API routes.
+- Invoice actions are scoped to the authenticated owner. Public recipient pages use unguessable payment tokens rather than sequential invoice IDs.
+- Proof files live in a private R2 bucket. Uploads use short-lived presigned URLs; upload confirmation checks declared size, content type, and file signature. Creator access checks invoice ownership.
+- The contact form validates its origin, uses a honeypot field, limits message lengths, and applies a server-side request rate limit.
+- Signup checks, invoice creation, customer creation/editing, invoice email sending, and payment/proof endpoints have server-side request limits. Rate-limit identifiers are stored as HMACs rather than raw IP addresses.
+- [`src/app/robots.ts`](src/app/robots.ts) generates `/robots.txt` and asks compliant crawlers to avoid workspace routes, APIs, and tokenized payment pages. Robots rules are public guidance, not access control; malicious crawlers may ignore them.
+
+For additional blocking against abusive bots, configure the hosting provider's firewall or a web application firewall. Keep credentials out of client-side code and repository history.
+
+## Technology and architecture
+
+| Concern | Technology |
 | --- | --- |
-| Web application | Next.js 14, React 18, TypeScript |
-| Authentication | Better Auth |
-| Relational database | Neon Postgres |
-| Schema and queries | Drizzle ORM |
-| UI styling | Tailwind CSS, Radix UI |
-| Email templates | React Email |
-| Email delivery | Resend |
-| Private proof-file storage | Cloudflare R2 (S3-compatible API) |
-| Payment QR | `qrcode` |
-| Hosting | Vercel and Netlify deployments |
+| Web framework and server routes | Next.js 14 App Router |
+| UI | React 18, TypeScript, Tailwind CSS, Radix UI |
+| Authentication | Better Auth with email/password and email OTP verification |
+| Database | Neon serverless PostgreSQL |
+| Data access | Drizzle ORM and Drizzle Kit |
+| Email | Resend and React Email templates |
+| Private files | Cloudflare R2 using the S3-compatible API |
+| Invoice PDF | Browser print flow via `react-to-print` |
+| Payment QR | `qrcode` package |
+| Hosting | Vercel (canonical domain) and Netlify (additional deployment) |
 
-The application uses Better Auth for email-and-password accounts and sessions. Drizzle defines and queries the PostgreSQL data stored in Neon. Keeping auth and application data on the same database platform simplifies the server-side data layer while the hosting platform serves the Next.js app.
+The Next.js server performs authentication, validation, ownership checks, database reads/writes, email delivery, and R2 signing. Neon stores users, sessions, customer records, invoice details, payment state, proof metadata, notifications, and retention preferences. R2 stores uploaded payment proof bytes and invoice logo files; it should remain private.
 
-## Run it locally
+## Repository map
+
+```text
+src/app/
+  api/                         Next.js API route handlers
+    auth/                      Better Auth handler and signup email check
+    invoices/                  Invoice CRUD, sending, status, proof access
+    customers/                 Customer CRUD
+    public/pay/[token]/         Recipient payment page data and uploads
+    privacy/                   Export, retention, and account controls
+    contact/                   Help Center support form delivery
+    cron/retention/             Scheduled payment-proof expiry task
+  components/                  Shared UI, dialogs, navigation, and walkthrough
+  customers/                   Customer workspace page
+  dashboard/                   Invoice creation workflow
+  documentation/               User and developer guide pages
+  help/                        Help Center and visible contact form
+  history/                     Invoice history and actions
+  invoices/[id]/               Invoice preview and payment follow-up
+  legal/[document]/            Terms, Privacy Notice, Data Retention
+  settings/                    Profile and payment-option settings
+  db/
+    schema.ts                  Drizzle schema
+    actions.ts                 Shared database operations
+    migrations/                SQL migrations
+src/lib/                        Auth, invoice helpers, R2, rate limiting
+src/app/emails/                 React Email invoice templates
+docs/                           Operational guides, including R2 setup
+```
+
+### Important route map
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Public landing page |
+| `/sign-up`, `/sign-in` | Account entry and email verification |
+| `/home` | Signed-in workspace landing page |
+| `/dashboard` | Create an invoice |
+| `/history` | Invoice history, edit links, deletion controls |
+| `/invoices/[id]` | Invoice preview, sending, payment status, proof review |
+| `/customers` | Manage saved customer records |
+| `/settings/profile` | Profile and privacy/data controls |
+| `/settings/payment-options` | Payment details and invoice logo |
+| `/help` | Documentation links, guide replay, direct support form |
+| `/documentation` | User guide and developer reference |
+| `/legal/terms`, `/legal/privacy`, `/legal/data-retention` | Product policies |
+| `/pay/[token]` | Public invoice-recipient payment and proof page |
+
+## Local development
 
 ### Requirements
 
-- Node.js version specified in `.nvmrc`
+- Node.js compatible with the version in `.nvmrc`
 - npm
-- A Neon PostgreSQL database
-- Authentication and email environment values for the features you want to run
+- A Neon Postgres database
+- Better Auth and Resend values for account verification and outbound email
+- Cloudflare R2 credentials for proof uploads and invoice logos
 
-### Setup
+### Install and run
 
 ```bash
 git clone https://github.com/Aryankpoor/welp.git
@@ -88,45 +215,79 @@ cd welp
 npm install
 ```
 
-Create a local `.env.local` using the variable names documented in `.env.example`. Set the database connection, Better Auth secret and public URL, plus email delivery configuration. Never commit this file or paste production secrets into source control.
-
-Apply the schema and start the app:
+Copy `.env.example` to `.env.local`, then fill the required local values. Keep `.env.local` out of Git. Apply the Drizzle schema to the intended database and start the development server:
 
 ```bash
 npm run db-create
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Before accepting a destructive Drizzle prompt, inspect the proposed change and confirm the selected database/branch. Back up data before schema changes that could drop or rewrite columns or tables.
 
-For a production build:
+Create a production build with:
 
 ```bash
 npm run build
 npm start
 ```
 
-### Deployment notes
+## Environment variables
 
-Welp can be deployed to Vercel or Netlify. Configure the required environment variables in each provider's project settings. The Better Auth public URL must match the origin used for that deployment; if the application is served from more than one domain, list the trusted origins in the corresponding environment configuration. Use the appropriate Neon pooled connection for runtime and the direct connection when a migration workflow requires it.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEON_DATABASE_URL` | Yes | Runtime Postgres connection string; use a Neon serverless-compatible connection. |
+| `BETTER_AUTH_SECRET` | Yes | Private signing/encryption secret for Better Auth and HMAC request buckets. Use a long random value. |
+| `BETTER_AUTH_URL` | Yes | Canonical deployed origin used by Better Auth. Use the exact protocol and hostname. |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | Recommended for multiple hosts | Comma-separated additional browser origins permitted by Better Auth. |
+| `NEXT_PUBLIC_APP_URL` | Recommended | Public app base URL used by scheduled email links and client configuration. |
+| `WELP_APP_URL` | Recommended | Canonical URL used in invoice email payment links. |
+| `RESEND_API_KEY` | Yes for email features | Resend server-side key for verification, invoice delivery, and support email. |
+| `RESEND_FROM_EMAIL` | Yes for production email | Verified sender, for example `Welp <invoices@welp.co.in>`. |
+| `CRON_SECRET` | Yes for scheduled retention task | Secret bearer token used to protect `/api/cron/retention`. |
+| `R2_ACCOUNT_ID` | Yes for private files | Cloudflare account ID. |
+| `R2_BUCKET_NAME` | Yes for private files | Private R2 bucket name. |
+| `R2_ACCESS_KEY_ID` | Yes for private files | Scoped S3-compatible access key. |
+| `R2_SECRET_ACCESS_KEY` | Yes for private files | Matching private S3-compatible secret. |
 
-## Data and privacy
+Use real values only in local environment files and deployment secret settings. Do not add secrets to `NEXT_PUBLIC_*` variables, screenshots, logs, or commits. `.env.example` contains placeholders, not working credentials.
 
-Customer, invoice, UPI, and proof information is workspace data. Treat database credentials, Better Auth secrets, R2 keys, and email provider keys as secrets: store them in local environment files and deployment settings, never in commits. Test with dummy customer, bank, and proof details when experimenting. Proof files are private and are only retrieved through invoice-owner checked routes. The current product does not yet provide automatic proof expiry; see [Data Retention](https://welp.co.in/legal/data-retention) before uploading real evidence.
+## Database workflow
 
-## Current scope
+The canonical schema is [`src/app/db/schema.ts`](src/app/db/schema.ts). Shared queries and mutations are in [`src/app/db/actions.ts`](src/app/db/actions.ts). SQL migration files are in [`src/app/db/migrations/`](src/app/db/migrations/).
 
-Welp supports manual UPI payment instructions for eligible Indian creators. It does not use a payment gateway, collect a transaction fee, receive or settle funds, or verify bank transfers. Creator nationality is self-declared. Payment-link visits and customer-submitted proofs are signals only, not proof that funds arrived. Automated proof analysis and user-configurable retention controls are not available yet.
+`npm run db-create` invokes `drizzle-kit push`. It compares the TypeScript schema with the database selected by `NEON_DATABASE_URL` and may ask interactive questions about renames, constraints, or data loss. Do not confirm table truncation or dropping unless that data loss is intended. Check the Neon branch and database before applying changes. For production schema changes, prefer reviewed, additive SQL migrations and a backup/restore plan.
+
+Core tables include Better Auth `user`, `session`, `account`, and `verification`; app tables `customers`, `invoices`, and `bank_info`; and supporting `payment_proofs`, `proof_retention_settings`, `user_notifications`, and `signup_email_check_limits`.
 
 ## Cloudflare R2 setup
 
-Create a **private Standard** bucket and an API token scoped to that bucket with object read/write permissions. Add the values in `.env.example` to your local `.env.local` and to the production environment variables for each hosting provider. Configure the bucket CORS rule for your app origins so browser uploads can use the short-lived signed `PUT` URLs. Full instructions and the CORS JSON are in [`docs/r2-setup.md`](docs/r2-setup.md).
+R2 stores private proof files and custom invoice logos. Create a private bucket, issue credentials scoped to that bucket, and configure the variables above locally and in each hosting provider. The browser sends uploads directly to R2 using a short-lived signed URL; the server validates and confirms the object before it is linked to an invoice. Do not enable public bucket access.
+
+Configure CORS for the exact origins that need to upload, including `https://welp.co.in` and `http://localhost:3000` during local development. Permit `PUT`, and allow the `Content-Type` header. Keep public reads disabled; creators access proof through authenticated Welp routes. Full setup instructions and a CORS example are in [`docs/r2-setup.md`](docs/r2-setup.md).
+
+## Deployment
+
+Welp's canonical deployment is Vercel at `welp.co.in`; a Netlify deployment may also be maintained. Configure the environment variables separately in each provider and redeploy after changing them. Set `BETTER_AUTH_URL` to the origin serving the deployment, and include any additional supported origins in `BETTER_AUTH_TRUSTED_ORIGINS`.
+
+The retention endpoint is scheduled daily through [`vercel.json`](vercel.json). Configure `CRON_SECRET`, Resend credentials, and R2 credentials in Vercel for the scheduled task. Ensure R2 CORS includes each browser origin that will upload files. Confirm the provider's function/runtime configuration is compatible with the Next.js App Router API routes.
+
+## Known boundaries
+
+- UPI is a manual instruction flow for creators who select India and configure an INR UPI ID. Welp does not initiate UPI transactions, charge a transaction fee, or receive or verify funds.
+- Payment-page activity and customer payment reports are indicators only. The invoice creator verifies receipt independently and records the status.
+- Proof retention currently applies to uploaded payment proof files. It does not automatically expire customer records, invoice records, or account profiles.
+- Account deletion removes active account records and stored R2 objects but does not erase recipient copies, infrastructure backups, or provider logs. There is no separate legal archive implementation at this time.
+- `robots.txt` asks well-behaved crawlers to avoid private and tokenized routes; it cannot block bots that ignore the standard.
+
+Read the live [Terms](https://welp.co.in/legal/terms), [Privacy Notice](https://welp.co.in/legal/privacy), and [Data Retention Policy](https://welp.co.in/legal/data-retention) before using Welp with real financial records. Have qualified legal/accounting professionals validate obligations for your own business and jurisdiction.
 
 ## Contributing
 
-Issues and pull requests are welcome. For a useful bug report, include the steps to reproduce, the expected behavior, and the actual behavior. Remove real customer information, credentials, and other private data from screenshots and logs.
+Bug reports and pull requests are welcome. Include clear reproduction steps, expected behavior, and actual behavior. Remove customer details, payment proofs, credentials, and other private information from logs or screenshots before sharing them.
 
 ## Links
 
-- **Live app:** [welp.co.in](https://welp.co.in)
+- **Live application:** [welp.co.in](https://welp.co.in)
 - **Repository:** [Aryankpoor/welp](https://github.com/Aryankpoor/welp)
+- **Help Center:** [welp.co.in/help](https://welp.co.in/help)
+- **Support:** [aryankap.hatbox791@simplelogin.fr](mailto:aryankap.hatbox791@simplelogin.fr)

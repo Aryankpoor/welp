@@ -62,6 +62,6 @@ Open a UPI-enabled invoice's payment page and upload a small test image or PDF. 
 - the invoice creator can download it from the invoice page;
 - opening the R2 object without credentials does not work.
 
-Welp accepts JPG, PNG, WEBP, and PDF files up to 10 MB each, with up to five files per invoice. Upload URLs expire after five minutes. A payment-proof expiry setting is not implemented yet; see `/legal/data-retention` before using real financial evidence.
+Welp accepts JPG, PNG, WEBP, and PDF files up to 10 MB each, with up to five files per invoice. Upload URLs expire after five minutes. Creators can choose payment-proof retention in Settings; the default is one year. The scheduled retention task needs working Vercel Cron, `CRON_SECRET`, Resend, and R2 configuration to process expiry and deliver notices. See `/legal/data-retention` for the current policy details.
 
 Cloudflare's current Standard free allowance includes 10 GB-month of storage, 1 million Class A operations, and 10 million Class B operations per month, with no egress charge. Usage beyond included amounts is billed at the rates shown on Cloudflare's [R2 pricing page](https://developers.cloudflare.com/r2/pricing/).
