@@ -35,7 +35,8 @@ export function createReadablePdf(title: string, lines: string[]) {
 
 function crc32(buffer: Buffer) {
   let crc = 0xffffffff;
-  for (const byte of buffer) {
+  for (let index = 0; index < buffer.length; index++) {
+    const byte = buffer[index];
     crc ^= byte;
     for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
   }
