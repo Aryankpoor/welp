@@ -9,6 +9,10 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import PulsatingButton from "@/components/ui/pulsating-button"
 import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
 
 interface PaymentInfo {
   account_name: string
@@ -19,6 +23,7 @@ interface PaymentInfo {
 }
 
 export default function SettingsContent({ section }: { section: "profile" | "payment-options" }) {
+  const router = useRouter()
   const { isLoaded, isSignedIn, user } = useCurrentUser()
   const isIndian = user?.nationality?.trim().toLowerCase() === "india"
   const [bankInfo, setBankInfo] = useState<PaymentInfo | null>(null)
@@ -42,6 +47,24 @@ export default function SettingsContent({ section }: { section: "profile" | "pay
   const [exportBusy, setExportBusy] = useState(false)
   const [exportEstimate, setExportEstimate] = useState<number | null>(null)
   const [exportMessage, setExportMessage] = useState("")
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteMessage, setDeleteMessage] = useState("")
+
+  const deleteAccount = async () => {
+    setDeleteBusy(true)
+    setDeleteMessage("")
+    try {
+      const response = await fetch("/api/privacy/account", { method: "DELETE" })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.message || "Account deletion could not be completed.")
+      try { await authClient.signOut() } catch { /* the session was already removed with the account */ }
+      router.replace("/")
+      router.refresh()
+    } catch (error) {
+      setDeleteMessage(error instanceof Error ? error.message : "Account deletion could not be completed. Please contact support.")
+      setDeleteBusy(false)
+    }
+  }
 
   const fetchBankInfo = useCallback(async () => {
     try {
@@ -240,7 +263,29 @@ export default function SettingsContent({ section }: { section: "profile" | "pay
             <div><h3 className="font-medium">Download your data</h3><p className="mt-1 text-sm text-muted-foreground">Get a ZIP containing a readable PDF summary, structured JSON records, and uploaded payment proof files.</p></div>
             <PulsatingButton type="button" disabled={exportBusy} onClick={() => void downloadDataExport()} className="rounded-xl">{exportBusy ? "Preparing export…" : "Download all my data"}</PulsatingButton>
             <p aria-live="polite" className="text-xs leading-5 text-muted-foreground">{exportMessage || (exportEstimate ? `Estimated preparation time: about ${exportEstimate} seconds. The estimate may vary with file size and connection speed.` : "Preparing an estimate…")}</p>
-            <div className="border-t pt-3"><h3 className="font-medium">Account deletion</h3><p className="mt-1 text-sm text-muted-foreground">Self-service account deletion will be available after Welp’s restricted archive is implemented, so legally required records can be handled safely. You can request access, correction, or deletion by contacting <a className="underline underline-offset-4" href="mailto:aryankap.hatbox791@simplelogin.fr">aryankap.hatbox791@simplelogin.fr</a>.</p></div>
+            <div className="border-t pt-3">
+              <h3 className="font-medium">Delete your account</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Permanently remove your account and its active Welp data. Review exactly what this action does before confirming.</p>
+              <AlertDialog>
+                <AlertDialogTrigger asChild><Button type="button" variant="destructive" className="mt-3" disabled={deleteBusy}>{deleteBusy ? "Deleting account…" : "Delete account"}</Button></AlertDialogTrigger>
+                <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Permanently delete your Welp account?</AlertDialogTitle>
+                    <AlertDialogDescription>This action cannot be undone. Download your data first if you need a copy.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <div className="space-y-4 text-sm leading-6">
+                    <section><h3 className="font-semibold text-foreground">Deleted from Welp’s active database and file storage</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground"><li>Your profile, sign-in credentials, linked authentication records, and sessions.</li><li>Your saved account and payment information, including any UPI ID.</li><li>Your customer records, invoices, line items, amounts, due dates, payment statuses, and payment-link activity.</li><li>Payment-proof metadata and uploaded proof files stored in Welp’s private Cloudflare R2 bucket.</li><li>Your proof-retention preference and in-app notifications.</li></ul></section>
+                    <section><h3 className="font-semibold text-foreground">What may remain, and for how long</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground"><li>Welp does not currently keep a separate legal archive of account records. No account content is intentionally retained in the active Welp database or R2 storage after successful deletion.</li><li><Link className="underline underline-offset-4 text-foreground" href="https://neon.com/docs/postgres/backup-restore/history-window" target="_blank" rel="noreferrer">Neon change history</Link> may allow an earlier database state to be restored during the project’s configured history window. Neon Free currently allows up to 6 hours; paid-plan settings may allow longer. Any database snapshots created separately may retain their captured data until the snapshot is deleted.</li><li><Link className="underline underline-offset-4 text-foreground" href="https://resend.com/security/gdpr" target="_blank" rel="noreferrer">Resend email and log data</Link> is retained for 30 days on its Free, Pro, and Scale plans. This can include email content and delivery records for messages Welp sent.</li><li><Link className="underline underline-offset-4 text-foreground" href="https://vercel.com/docs/logs/runtime" target="_blank" rel="noreferrer">Vercel runtime logs</Link> are retained according to plan: 1 hour on Hobby, 1 day on Pro, or 3 days on Enterprise; Observability Plus plans allow up to 30 days. <Link className="underline underline-offset-4 text-foreground" href="https://docs.netlify.com/manage/monitoring/logs/" target="_blank" rel="noreferrer">Netlify function logs</Link> are kept for at least 24 hours and up to 7 days depending on plan. Hosting plan settings may change these periods.</li><li>Invoices or messages already delivered to recipients, and copies they downloaded, are outside Welp’s control and are not recalled by account deletion.</li></ul></section>
+                    <p className="text-muted-foreground">If a deletion step fails, your account may remain active and some proof files may already have been removed; contact support before retrying if you are unsure. Read the <Link className="underline underline-offset-4 text-foreground" href="/legal/data-retention" target="_blank">Data Retention and Account Deletion policy</Link> and <Link className="underline underline-offset-4 text-foreground" href="/legal/privacy" target="_blank">Privacy Notice</Link>. Questions? Email <a className="underline underline-offset-4 text-foreground" href="mailto:aryankap.hatbox791@simplelogin.fr">aryankap.hatbox791@simplelogin.fr</a>.</p>
+                  </div>
+                  {deleteMessage && <p role="alert" className="text-sm text-destructive">{deleteMessage}</p>}
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={deleteBusy}>Keep my account</AlertDialogCancel>
+                    <AlertDialogAction disabled={deleteBusy} onClick={(event) => { event.preventDefault(); void deleteAccount(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{deleteBusy ? "Deleting…" : "Delete permanently"}</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
           </div>
         </CardContent>
       </Card>
