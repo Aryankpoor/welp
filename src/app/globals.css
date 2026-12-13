@@ -75,9 +75,10 @@
 @layer components {
   .workspace-page { @apply mx-auto w-full max-w-7xl px-4 pb-16 pt-10 sm:px-6 lg:px-8; }
   .page-eyebrow { @apply mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground; }
+  .page-eyebrow::before { content: ""; display: inline-block; width: 0.42rem; height: 0.42rem; margin: 0 0.55rem 0.06rem 0; background: hsl(var(--accent)); }
   .page-title { @apply text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl; }
   .page-description { @apply mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base; }
-  .surface-panel { @apply rounded-xl border bg-card text-card-foreground shadow-[0_16px_48px_rgba(0,0,0,0.18)]; }
+  .surface-panel { @apply rounded-xl border bg-card text-card-foreground shadow-[0_16px_48px_rgba(0,0,0,0.18)]; border-top-color: hsl(var(--accent) / 0.32); }
 }
 
 .site-header {
@@ -149,6 +150,13 @@
 .sidebar-docs {
   margin-top: 0.75rem;
 }
+.sidebar-docs-heading { display: flex; align-items: stretch; gap: 0.15rem; }
+.sidebar-docs-heading > .sidebar-link { min-width: 0; flex: 1; }
+.sidebar-docs-toggle { display: flex; width: 2.35rem; min-height: 2.35rem; align-items: center; justify-content: center; border: 1px solid transparent; color: hsl(var(--nav-docs)); transition: background-color 120ms, color 120ms; }
+.sidebar-docs-toggle:hover { background: hsl(var(--nav-docs) / 0.12); color: hsl(var(--foreground)); }
+.sidebar-docs-toggle svg { transition: transform 160ms ease; }
+.sidebar-docs-links { margin: 0.15rem 0 0 1rem; border-left: 1px solid hsl(var(--nav-docs) / 0.35); padding-left: 0.35rem; }
+.sidebar-link-doc-child { min-height: 2.15rem; padding-left: 0.65rem; font-size: 0.78rem; }
 .sidebar-label {
   padding: 0 0.75rem 0.75rem;
   color: hsl(var(--muted-foreground));
@@ -158,6 +166,7 @@
   text-transform: uppercase;
 }
 .sidebar-link {
+  --nav-accent: var(--muted-foreground);
   display: flex;
   min-height: 2.35rem;
   align-items: center;
@@ -168,10 +177,28 @@
   font-size: 0.84rem;
   transition: color 120ms, background-color 120ms, border-color 120ms;
 }
-.sidebar-link:hover { background: hsl(var(--secondary) / 0.65); color: hsl(var(--foreground)); }
-.sidebar-link-active { border-color: hsl(var(--border)); background: hsl(var(--secondary) / 0.7); color: hsl(var(--foreground)); }
+.sidebar-link svg { flex: 0 0 auto; color: hsl(var(--nav-accent)); }
+.sidebar-link-create { --nav-accent: 156 58% 54%; }
+.sidebar-link-invoices { --nav-accent: 202 75% 65%; }
+.sidebar-link-customers { --nav-accent: 265 58% 72%; }
+.sidebar-link-settings { --nav-accent: 38 78% 62%; }
+.sidebar-link-help { --nav-accent: 184 65% 58%; }
+.sidebar-link-docs { --nav-accent: 156 58% 54%; }
+.sidebar-link-doc-child { --nav-accent: 156 58% 54%; --nav-docs: 156 58% 54%; }
+.sidebar-docs-toggle { --nav-docs: 156 58% 54%; }
+.sidebar-link-policy { --nav-accent: 279 48% 70%; }
+.sidebar-link:hover { background: hsl(var(--nav-accent) / 0.09); color: hsl(var(--foreground)); }
+.sidebar-link-active { border-color: hsl(var(--nav-accent) / 0.32); border-left-color: hsl(var(--nav-accent)); background: hsl(var(--nav-accent) / 0.11); color: hsl(var(--foreground)); }
 .workspace-main { min-width: 0; margin-left: 232px; }
-.home-tile { min-height: 15rem; }
+.home-tile { min-height: 15rem; border-top-color: hsl(var(--accent) / 0.46); transition: border-color 150ms, background-color 150ms, transform 150ms; }
+.home-tile:hover { border-color: hsl(var(--accent) / 0.55); background-color: hsl(var(--accent) / 0.035); transform: translateY(-2px); }
+.guide-card { border-top-width: 2px; border-top-color: hsl(var(--guide-accent) / 0.55); background-image: linear-gradient(145deg, hsl(var(--guide-accent) / 0.085), transparent 62%); transition: border-color 150ms, background-color 150ms, transform 150ms; }
+.guide-card:hover { border-color: hsl(var(--guide-accent) / 0.62); background-color: hsl(var(--guide-accent) / 0.04); transform: translateY(-2px); }
+.guide-tone-0 { --guide-accent: 156 58% 54%; }
+.guide-tone-1 { --guide-accent: 202 75% 65%; }
+.guide-tone-2 { --guide-accent: 38 78% 62%; }
+.guide-tone-3 { --guide-accent: 265 58% 72%; }
+.guide-icon { color: hsl(var(--guide-accent)); border-color: hsl(var(--guide-accent) / 0.28); background: hsl(var(--guide-accent) / 0.08); }
 
 @media (max-width: 640px) {
   .site-header-inner { min-height: 66px; padding: 0 1rem; }
