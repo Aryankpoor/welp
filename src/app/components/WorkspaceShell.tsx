@@ -3,7 +3,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
-import { FilePlus2, ReceiptText, Settings2, Users, Shield, FileText, Database } from "lucide-react"
+import { FilePlus2, ReceiptText, Users, Shield, FileText, Database, UserRound, WalletCards } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import RetentionNotice from "@/app/components/RetentionNotice"
 
@@ -11,7 +11,6 @@ const links = [
   { href: "/dashboard", label: "Create invoice", icon: FilePlus2 },
   { href: "/history", label: "Invoices", icon: ReceiptText },
   { href: "/customers", label: "Customers", icon: Users },
-  { href: "/settings", label: "Settings", icon: Settings2 },
 ]
 
 export default function WorkspaceShell({ children }: { children: ReactNode }) {
@@ -30,6 +29,11 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`sidebar-link ${active ? "sidebar-link-active" : ""}`}><Icon className="h-4 w-4" strokeWidth={1.7} /><span>{label}</span></Link>
           })}
         </nav>
+        <div className="sidebar-settings">
+          <p className="sidebar-label">Settings</p>
+          <Link href="/settings/profile" className={`sidebar-link ${pathname.startsWith("/settings/profile") || pathname === "/settings" ? "sidebar-link-active" : ""}`}><UserRound className="h-4 w-4" strokeWidth={1.7} /><span>Profile</span></Link>
+          <Link href="/settings/payment-options" className={`sidebar-link ${pathname.startsWith("/settings/payment-options") ? "sidebar-link-active" : ""}`}><WalletCards className="h-4 w-4" strokeWidth={1.7} /><span>Payment options</span></Link>
+        </div>
         <div className="sidebar-legal">
           <p className="sidebar-label">Policies</p>
           <Link href="/legal/terms" className={`sidebar-link ${pathname === "/legal/terms" ? "sidebar-link-active" : ""}`}><FileText className="h-4 w-4" strokeWidth={1.7} /><span>Terms</span></Link>
