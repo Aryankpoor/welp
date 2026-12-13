@@ -19,6 +19,7 @@ interface InvoiceSummary {
   invoice_sent_at?: string | null
   downloaded_at?: string | null
   upiEnabled?: boolean
+  currencyCode?: string
 }
 
 function invoiceActivity(invoice: InvoiceSummary) {
@@ -45,7 +46,7 @@ export default function History() {
     try {
       const res = await fetch("/api/invoices")
       const data = await res.json()
-      setInvoices((data.invoices ?? []).map((invoice: InvoiceSummary) => ({ ...invoice, upiEnabled: data.upiEnabled })))
+      setInvoices((data.invoices ?? []).map((invoice: InvoiceSummary) => ({ ...invoice, upiEnabled: data.upiEnabled, currencyCode: data.currencyCode })))
     } catch (err) {
       console.error(err)
     }
@@ -66,7 +67,7 @@ export default function History() {
         {invoices.length ? <div className="divide-y">{invoices.map((invoice) => (
           <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 transition-colors hover:bg-muted/40 sm:px-6">
             <div className="flex min-w-0 items-center gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><FileText className="h-5 w-5" /></span><div className="min-w-0"><p className="font-semibold">{formatInvoiceNumber(invoice.id)}</p><p className="mt-1 truncate text-sm text-muted-foreground">Issued to {invoice.customer_id}</p>{invoiceActivity(invoice) && <p className={`mt-1 text-xs font-medium ${invoiceActivity(invoice)!.color}`}>{invoiceActivity(invoice)!.text}</p>}</div></div>
-            <div className="ml-auto flex items-center gap-5"><p className="font-semibold tabular-nums">{Number(invoice.total_amount).toLocaleString()}</p><Button asChild variant="outline" className="rounded-xl"><Link href={{ pathname: `/invoices/${invoice.id}`, query: { customer: invoice.customer_id } }}>View<ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button></div>
+            <div className="ml-auto flex items-center gap-5"><p className="font-semibold tabular-nums">{Number(invoice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<span className="ml-1.5 text-xs font-medium text-muted-foreground">{invoice.currencyCode}</span></p><Button asChild variant="outline" className="rounded-xl"><Link href={{ pathname: `/invoices/${invoice.id}`, query: { customer: invoice.customer_id } }}>View<ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button></div>
           </div>
         ))}</div> : <div className="px-6 py-16 text-center"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FileText className="h-6 w-6" /></span><h3 className="mt-4 font-semibold">Nothing billed yet</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted-foreground">Your invoices will show up here. Create your first one when you’re ready.</p><Button asChild className="mt-5 rounded-xl"><Link href="/dashboard">Create an invoice</Link></Button></div>}
       </section>

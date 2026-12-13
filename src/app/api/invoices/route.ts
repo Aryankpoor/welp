@@ -8,7 +8,9 @@ export async function GET(req: NextRequest) {
   try {
     const [invoices, bankInfo] = await Promise.all([getUserInvoices(user.id), getUserBankInfo(user.id)]);
     const upiEnabled = user.nationality?.trim().toLowerCase() === "india" && Boolean(bankInfo[0]?.upi_id) && bankInfo[0]?.currency === "₹";
-    return NextResponse.json({ message: "Invoices retrieved successfully!", invoices, upiEnabled });
+    const currencyCodes: Record<string, string> = { "$": "USD", "€": "EUR", "£": "GBP", "CA$": "CAD", "₹": "INR", "AU$": "AUD", "¥": "CNY", "JP¥": "JPY" };
+    const currencyCode = bankInfo[0]?.currency ? currencyCodes[bankInfo[0].currency] ?? bankInfo[0].currency : "";
+    return NextResponse.json({ message: "Invoices retrieved successfully!", invoices, upiEnabled, currencyCode });
   } catch (error) {
     console.error("Failed to fetch invoices", error);
     return NextResponse.json({ message: "An error occurred" }, { status: 500 });
