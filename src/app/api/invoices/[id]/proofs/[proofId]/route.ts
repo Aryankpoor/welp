@@ -31,7 +31,6 @@ export async function GET(req: NextRequest, { params }: { params: { id: string; 
         "Content-Disposition": `${forceDownload ? "attachment" : "inline"}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(proof.file_name)}`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; sandbox",
       },
     });
   } catch (error) {
