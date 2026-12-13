@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Github, Moon, ReceiptText, Sun } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import ContactDialog from "@/app/components/ContactDialog";
 
 export default function AppNavigation() {
   const pathname = usePathname();
@@ -58,6 +59,7 @@ export default function AppNavigation() {
           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground">
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
+          <ContactDialog />
           <a
             href="https://github.com/Aryankpoor/welp"
             target="_blank"
