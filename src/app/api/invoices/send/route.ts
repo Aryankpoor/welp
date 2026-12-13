@@ -4,6 +4,7 @@ import EmailTemplate from "@/app/emails/email";
 import { getSingleCustomer, getSingleInvoice, getUserBankInfo, markInvoiceSent } from "@/app/db/actions";
 import { getAuthenticatedUser } from "@/lib/require-user";
 import { formatInvoiceNumber } from "@/lib/invoice-number";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 if (!process.env.RESEND_API_KEY) {
   throw new Error("RESEND_API_KEY is not set");
@@ -15,6 +16,8 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getAuthenticatedUser(req.headers);
     if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
+    const rate = await checkRequestRateLimit({ request: req, scope: "invoice-email-send", identity: user.id, limit: 10, windowSeconds: 60 * 60 });
+    if (!rate.allowed) return NextResponse.json({ message: "You have reached the invoice email sending limit. Please try again later." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
     const { invoiceID } = await req.json();
     const id = Number(invoiceID);
     if (!Number.isInteger(id) || id < 1) {

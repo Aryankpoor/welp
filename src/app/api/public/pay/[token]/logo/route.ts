@@ -2,11 +2,19 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { NextRequest, NextResponse } from "next/server";
 import { getInvoiceByPaymentToken, getUserBankInfo } from "@/app/db/actions";
 import { getR2Bucket, getR2Client, isR2Configured } from "@/lib/r2";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(request: NextRequest, { params }: { params: { token: string } }) {
+  try {
+    const rate = await checkRequestRateLimit({ request, scope: "public-payment-logo", limit: 120, windowSeconds: 60 });
+    if (!rate.allowed) return NextResponse.json({ message: "Too many requests." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  } catch (error) {
+    console.error("Payment logo rate limit unavailable", error);
+    return new NextResponse(null, { status: 503 });
+  }
   if (!/^[0-9a-f-]{36}$/i.test(params.token) || !isR2Configured()) return new NextResponse(null, { status: 404 });
   const invoice = await getInvoiceByPaymentToken(params.token);
   if (!invoice) return new NextResponse(null, { status: 404 });

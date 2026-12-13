@@ -1,38 +1,19 @@
-import { createHmac } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { sql, lt } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "@/app/db";
-import { signupEmailCheckLimits, user } from "@/app/db/schema";
+import { user } from "@/app/db/schema";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_CHECKS_PER_IP_PER_MINUTE = 10;
 
-function hash(value: string, secret: string) {
-  return createHmac("sha256", secret).update(value).digest("hex");
-}
-
 export async function POST(req: NextRequest) {
   try {
-    const secret = process.env.BETTER_AUTH_SECRET;
-    if (!secret) throw new Error("BETTER_AUTH_SECRET is not configured.");
-
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const minuteBucket = Math.floor(Date.now() / 60_000);
-    const bucketKey = hash(`${ip}:${minuteBucket}`, secret);
-
-    const [bucket] = await db
-      .insert(signupEmailCheckLimits)
-      .values({ bucket_key: bucketKey, hits: 1 })
-      .onConflictDoUpdate({
-        target: signupEmailCheckLimits.bucket_key,
-        set: { hits: sql`${signupEmailCheckLimits.hits} + 1` },
-      })
-      .returning({ hits: signupEmailCheckLimits.hits });
-
-    if (bucket.hits > MAX_CHECKS_PER_IP_PER_MINUTE) {
+    const rate = await checkRequestRateLimit({ request: req, scope: "signup-email-check", limit: MAX_CHECKS_PER_IP_PER_MINUTE, windowSeconds: 60 });
+    if (!rate.allowed) {
       return NextResponse.json(
         { message: "Too many signup attempts. Please wait a minute and try again." },
-        { status: 429 },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
       );
     }
 
@@ -47,12 +28,6 @@ export async function POST(req: NextRequest) {
       .from(user)
       .where(sql`lower(${user.email}) = ${email}`)
       .limit(1);
-
-    if (Math.random() < 0.02) {
-      await db.delete(signupEmailCheckLimits).where(
-        lt(signupEmailCheckLimits.created_at, new Date(Date.now() - 24 * 60 * 60 * 1000)),
-      );
-    }
 
     return NextResponse.json({ exists: Boolean(existing) });
   } catch (error) {

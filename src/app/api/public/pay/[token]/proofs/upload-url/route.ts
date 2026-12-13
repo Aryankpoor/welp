@@ -4,6 +4,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextRequest, NextResponse } from "next/server";
 import { createInvoiceProof, getInvoiceByPaymentToken, getInvoiceProofs } from "@/app/db/actions";
 import { getR2Bucket, getR2Client, isR2Configured } from "@/lib/r2";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,8 @@ const maxProofs = 5;
 
 export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   try {
+    const rate = await checkRequestRateLimit({ request: req, scope: "public-proof-upload", identity: params.token, combineIdentityWithIp: true, limit: 15, windowSeconds: 60 * 60 });
+    if (!rate.allowed) return NextResponse.json({ message: "Too many upload attempts. Please try again later." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
     if (!isR2Configured()) return NextResponse.json({ message: "Secure proof uploads are being configured. Please contact the invoice sender." }, { status: 503 });
     if (!/^[0-9a-f-]{36}$/i.test(params.token)) return NextResponse.json({ message: "Payment page not found." }, { status: 404 });
     const invoice = await getInvoiceByPaymentToken(params.token);

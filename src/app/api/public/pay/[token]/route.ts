@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getInvoiceByPaymentToken, getInvoiceProofs, getUserBankInfo, getUserNationality } from "@/app/db/actions";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { token: string } }) {
   try {
+    const rate = await checkRequestRateLimit({ request: req, scope: "public-payment-page", limit: 120, windowSeconds: 60 });
+    if (!rate.allowed) return NextResponse.json({ message: "Too many requests. Please slow down." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
     const token = params.token;
     if (!/^[0-9a-f-]{36}$/i.test(token)) return NextResponse.json({ message: "Payment page not found." }, { status: 404 });
     const invoice = await getInvoiceByPaymentToken(token);

@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 export const runtime = "nodejs";
 const contactAddress = "aryankap.hatbox791@simplelogin.fr";
@@ -9,6 +10,19 @@ export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (origin && origin !== request.nextUrl.origin) {
     return NextResponse.json({ message: "This request could not be accepted." }, { status: 403 });
+  }
+
+  try {
+    const rate = await checkRequestRateLimit({ request, scope: "contact-form", limit: 5, windowSeconds: 60 * 60 });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { message: "Too many messages were sent. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+      );
+    }
+  } catch (error) {
+    console.error("Contact form rate limit unavailable", error);
+    return NextResponse.json({ message: "Contact form is temporarily unavailable. Please email us directly." }, { status: 503 });
   }
 
   let body: { name?: unknown; email?: unknown; message?: unknown; website?: unknown };

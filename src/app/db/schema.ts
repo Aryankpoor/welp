@@ -134,7 +134,7 @@ export const bankInfoTable = pgTable("bank_info", {
 })
 
 
-// Persistent per-minute buckets for the public signup email check.
+// Shared persistent request-rate buckets (stored as HMACs, never raw identifiers).
 export const signupEmailCheckLimits = pgTable("signup_email_check_limits", {
     bucket_key: text("bucket_key").primaryKey(),
     hits: integer("hits").notNull().default(1),

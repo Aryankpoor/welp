@@ -4,6 +4,7 @@ import { finalizeInvoiceProofUpload, getInvoiceByPaymentToken, getInvoiceProof, 
 import { getR2Bucket, getR2Client, isR2Configured } from "@/lib/r2";
 import { isPaymentProofType } from "@/lib/proof-files";
 import { createAndEmailRetentionNotice } from "@/lib/retention-notifications";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export const maxDuration = 60;
 
 export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   try {
+    const rate = await checkRequestRateLimit({ request: req, scope: "public-proof-confirm", identity: params.token, combineIdentityWithIp: true, limit: 20, windowSeconds: 60 * 60 });
+    if (!rate.allowed) return NextResponse.json({ message: "Too many upload confirmation attempts. Please try again later." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
     if (!isR2Configured()) return NextResponse.json({ message: "Secure proof uploads are being configured." }, { status: 503 });
     const invoice = await getInvoiceByPaymentToken(params.token);
     if (!invoice) return NextResponse.json({ message: "Payment page not found." }, { status: 404 });

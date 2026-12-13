@@ -1,6 +1,7 @@
 import { createInvoice, getCustomers, getUserBankInfo, getUserInvoices } from "@/app/db/actions";
 import { getAuthenticatedUser } from "@/lib/require-user";
 import { NextRequest, NextResponse } from "next/server";
+import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser(req.headers);
@@ -18,6 +19,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedUser(req.headers);
   if (!user) return NextResponse.json({ message: "Sign in required" }, { status: 401 });
+  try {
+    const rate = await checkRequestRateLimit({ request: req, scope: "invoice-create", identity: user.id, limit: 30, windowSeconds: 60 * 60 });
+    if (!rate.allowed) return NextResponse.json({ message: "You have created many invoices recently. Please try again later." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  } catch (error) {
+    console.error("Invoice creation rate limit unavailable", error);
+    return NextResponse.json({ message: "Invoice creation is temporarily unavailable." }, { status: 503 });
+  }
   const { customer, title, items, total, enableUpi, paymentExpiryDays, dueDate } = await req.json();
   if (!customer || typeof title !== "string" || !title.trim() || title.length > 200 || !Array.isArray(items) || !items.length || items.length > 100 || !Number.isFinite(Number(total)) || Number(total) <= 0) return NextResponse.json({ message: "Missing or invalid invoice details" }, { status: 400 });
   if (dueDate !== undefined && dueDate !== null && (typeof dueDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || !Number.isFinite(new Date(`${dueDate}T00:00:00Z`).getTime()) || new Date(`${dueDate}T00:00:00Z`).toISOString().slice(0, 10) !== dueDate)) return NextResponse.json({ message: "Choose a valid invoice due date." }, { status: 400 });
