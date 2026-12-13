@@ -132,6 +132,9 @@
   flex-direction: column;
   padding: 1.5rem 0.75rem;
 }
+.mobile-menu-trigger { display: none; }
+.mobile-workspace-dialog { display: none; }
+.public-docs-mobile { display: none; }
 .sidebar-settings {
   margin-top: 1rem;
   padding-top: 1rem;
@@ -200,10 +203,44 @@
 .guide-tone-3 { --guide-accent: 265 58% 72%; }
 .guide-icon { color: hsl(var(--guide-accent)); border-color: hsl(var(--guide-accent) / 0.28); background: hsl(var(--guide-accent) / 0.08); }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .site-header-inner { min-height: 66px; padding: 0 1rem; }
-  .workspace-sidebar { top: 66px; width: 174px; padding: 1.25rem 0.5rem; }
-  .workspace-main { margin-left: 174px; }
+  .workspace-sidebar { display: none; }
+  .workspace-main { margin-left: 0; }
+  .mobile-menu-trigger { display: inline-flex; }
+  .header-open-source, .workspace-account-name, .workspace-header-signout { display: none !important; }
+  .mobile-workspace-dialog {
+    display: grid;
+    position: fixed;
+    inset: 66px 0 0 auto;
+    z-index: 50;
+    width: min(24rem, 90vw);
+    height: auto;
+    max-width: none;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0;
+    padding: 0;
+    transform: none;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 0;
+    background: hsl(var(--background));
+  }
+  .mobile-workspace-links { min-height: 0; overflow-y: auto; padding: 3rem 0.75rem 1rem; }
+  .mobile-workspace-footer { border-top: 1px solid hsl(var(--border)); padding: 0.85rem 0.75rem max(1rem, env(safe-area-inset-bottom)); }
+  .mobile-workspace-footer > a { min-height: 2.75rem; }
+  .mobile-signout-button { min-height: 2.75rem; margin-top: 0.5rem; }
+}
+
+@media (max-width: 767px) {
+  .public-docs-mobile { display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 380px) {
+  .site-header-inner { gap: 0.5rem; padding-inline: 0.75rem; }
+  .site-header-inner > div:last-child { gap: 0.25rem; }
+  .brand-mark { width: 2rem; height: 2rem; }
+  .mobile-menu-trigger { width: 2.5rem; height: 2.5rem; }
 }
 
 @media print {

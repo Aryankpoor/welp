@@ -3,14 +3,18 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Github, Moon, ReceiptText, Sun } from "lucide-react";
+import { ArrowUpRight, Github, Menu, Moon, ReceiptText, Sun, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import { useWorkspaceMenu } from "@/app/components/WorkspaceMenuContext";
+import WorkspaceNavLinks from "@/app/components/WorkspaceNavLinks";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export default function AppNavigation() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const { open: workspaceMenuOpen, setOpen: setWorkspaceMenuOpen } = useWorkspaceMenu();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const isHome = pathname === "/";
   const isAuthPage = pathname.startsWith("/sign-");
@@ -33,6 +37,7 @@ export default function AppNavigation() {
   }
 
   async function signOut() {
+    setWorkspaceMenuOpen(false);
     await authClient.signOut();
     router.push("/");
     router.refresh();
@@ -51,19 +56,38 @@ export default function AppNavigation() {
             <a href="#features" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground">Features</a>
             <a href="#how-it-works" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground">How it works</a>
             <a href="#about" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground">About</a>
+            <Link href="/documentation" className="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground">Documentation</Link>
           </nav>
         ) : <div className="flex-1" />}
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {showPublicLinks && <Link href="/documentation" aria-label="Documentation" title="Documentation" className="public-docs-mobile px-1 py-2 text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">Docs</Link>}
           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground">
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
+          {session && <Dialog open={workspaceMenuOpen} onOpenChange={setWorkspaceMenuOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="icon" aria-label={workspaceMenuOpen ? "Close workspace menu" : "Open workspace menu"} aria-expanded={workspaceMenuOpen} aria-controls="mobile-workspace-menu" title={workspaceMenuOpen ? "Close menu" : "Open menu"} className="mobile-menu-trigger h-10 w-10 border-border">
+                {workspaceMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+              </Button>
+            </DialogTrigger>
+            <DialogContent id="mobile-workspace-menu" className="mobile-workspace-dialog">
+              <DialogTitle className="sr-only">Workspace navigation</DialogTitle>
+              <nav className="mobile-workspace-links" aria-label="Workspace navigation">
+                <WorkspaceNavLinks idSuffix="mobile" onNavigate={() => setWorkspaceMenuOpen(false)} />
+              </nav>
+              <div className="mobile-workspace-footer">
+                <a href="https://github.com/Aryankpoor/welp" target="_blank" rel="noreferrer" className="sidebar-link sidebar-link-help"><Github className="h-4 w-4" /><span>Open source on GitHub</span><ArrowUpRight className="ml-auto h-3.5 w-3.5" /></a>
+                <Button variant="outline" className="mobile-signout-button w-full" onClick={signOut}>Sign out</Button>
+              </div>
+            </DialogContent>
+          </Dialog>}
           <a
             href="https://github.com/Aryankpoor/welp"
             target="_blank"
             rel="noreferrer"
             aria-label="Welp on GitHub"
-            className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:inline-flex"
+            className="header-open-source hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:inline-flex"
           >
             <Github className="h-4 w-4" />
             <span>Open source</span>
@@ -71,8 +95,8 @@ export default function AppNavigation() {
           </a>
           {isPending ? null : session ? (
             <>
-              <span className="hidden max-w-36 truncate text-sm text-muted-foreground lg:inline">{session.user.name || session.user.email}</span>
-              <Button variant="outline" size="sm" onClick={signOut}>Sign out</Button>
+              <span className="workspace-account-name hidden max-w-36 truncate text-sm text-muted-foreground lg:inline">{session.user.name || session.user.email}</span>
+              <Button variant="outline" size="sm" onClick={signOut} className="workspace-header-signout">Sign out</Button>
             </>
           ) : !isAuthPage ? (
             <Button asChild size="sm" className="rounded-full px-4">
