@@ -11,6 +11,7 @@ interface InvoiceSummary {
   id: number
   customer_id: string
   total_amount: string | number
+  amount_received?: string | number
   currency: string
   payment_status?: string
   payment_link_accessed_at?: string | null
@@ -25,6 +26,12 @@ interface InvoiceSummary {
 function invoiceActivity(invoice: InvoiceSummary) {
   const now = new Date()
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+  if (invoice.payment_status === "partial") {
+    const symbol = invoice.currency || "$"
+    const code = ({ "$": "USD", "€": "EUR", "£": "GBP", "CA$": "CAD", "₹": "INR", "AU$": "AUD", "¥": "CNY", "JP¥": "JPY" } as Record<string, string>)[symbol] || symbol
+    const format = (value: string | number) => Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    return { text: `Partial payment received · ${code} ${symbol}${format(invoice.amount_received || 0)} out of ${code} ${symbol}${format(invoice.total_amount)}`, color: "text-emerald-300" }
+  }
   if (invoice.payment_status === "paid") {
     const paidDate = invoice.payment_paid_at?.slice(0, 10)
     return invoice.due_date && paidDate && paidDate > invoice.due_date

@@ -14,6 +14,7 @@ export const user = pgTable("user", {
     nationality: text("nationality"),
     termsAcceptedAt: timestamp("termsAcceptedAt"),
     termsVersion: text("termsVersion"),
+    hasCompletedGuide: boolean("has_completed_guide").notNull().default(true),
 });
 
 export const session = pgTable("session", {
@@ -74,7 +75,8 @@ export const invoicesTable = pgTable("invoices", {
     customer_marked_paid_at: timestamp("customer_marked_paid_at"),
     payment_paid_at: timestamp("payment_paid_at"),
     payment_status_updated_at: timestamp("payment_status_updated_at"),
-});
+    amount_received: numeric("amount_received").notNull().default("0"),
+}, (table) => [check("invoices_amount_received_consistent", sql`(${table.payment_status} = 'paid' AND ${table.amount_received} = ${table.total_amount}) OR (${table.payment_status} = 'partial' AND ${table.amount_received} > 0 AND ${table.amount_received} < ${table.total_amount}) OR (${table.payment_status} NOT IN ('paid', 'partial') AND ${table.amount_received} = 0)`)]);
 
 export const paymentProofsTable = pgTable("payment_proofs", {
     id: serial("id").primaryKey().notNull(),
@@ -128,6 +130,7 @@ export const bankInfoTable = pgTable("bank_info", {
     created_at: timestamp("created_at").defaultNow(),
     currency: text("currency").notNull(),
     show_upi_id_on_invoice: boolean("show_upi_id_on_invoice").notNull().default(true),
+    invoice_logo_object_key: text("invoice_logo_object_key"),
 })
 
 

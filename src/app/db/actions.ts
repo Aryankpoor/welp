@@ -141,11 +141,16 @@ export const markNotificationEmailSent = async (notification_id: string) => {
 export const getPendingNotificationEmails = async () => invoicesDB.select().from(userNotifications)
   .where(isNull(userNotifications.email_sent_at)).orderBy(asc(userNotifications.created_at)).limit(100);
 
-export const setInvoicePaymentStatus = async (invoice_id: number, owner_id: string, status: "paid" | "unpaid") => {
+export const setInvoicePaymentStatus = async (invoice_id: number, owner_id: string, status: "paid" | "partial" | "unpaid", amountReceived: string) => {
   const [updated] = await invoicesDB.update(invoicesTable)
-    .set({ payment_status: status, payment_status_updated_at: new Date(), payment_paid_at: status === "paid" ? new Date() : null })
+    .set({ payment_status: status, amount_received: amountReceived, payment_status_updated_at: new Date(), payment_paid_at: status === "paid" ? new Date() : null })
     .where(and(eq(invoicesTable.id, invoice_id), eq(invoicesTable.owner_id, owner_id)))
     .returning();
+  return updated;
+};
+
+export const updateInvoiceLogo = async (user_id: string, objectKey: string | null) => {
+  const [updated] = await invoicesDB.update(bankInfoTable).set({ invoice_logo_object_key: objectKey }).where(eq(bankInfoTable.owner_id, user_id)).returning();
   return updated;
 };
 

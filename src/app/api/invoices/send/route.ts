@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
         paymentUrl,
         paymentLinkExpiresAt: invoice.payment_link_expires_at,
         dueDate: invoice.due_date,
+        logoUrl: invoice.payment_token ? `${publicBaseUrl}/api/public/pay/${invoice.payment_token}/logo` : null,
       }),
     });
 

@@ -1,0 +1,17 @@
+import Link from "next/link"
+import { ArrowRight, BookOpen } from "lucide-react"
+
+const pages = [
+  ["getting-started", "Getting started", "The workspace, navigation, and the first-time walkthrough."],
+  ["customers", "Customers", "Add, reuse, and manage the people or organizations you bill."],
+  ["invoices", "Creating and sending invoices", "Build line items, review the invoice, download it, or email it."],
+  ["payments", "Payment options and UPI", "Set payment details, country eligibility, and manual UPI instructions."],
+  ["proof-and-status", "Payment proof and invoice status", "Customer uploads, creator verification, full and partial payment recording."],
+  ["logo-and-settings", "Logo and account settings", "Customize invoice branding and manage profile preferences."],
+  ["privacy", "Privacy, export, and account deletion", "Retention controls, data export, and account deletion behavior."],
+  ["developer", "Developer reference", "Technologies, core code locations, and deployment configuration."],
+]
+
+export default function DocumentationIndex() {
+  return <main className="workspace-page"><header className="mb-8"><p className="page-eyebrow">Help and guides</p><h1 className="page-title">Welp documentation</h1><p className="page-description">Short, focused guides for using Welp, plus a developer reference for how the app is put together.</p></header><section className="grid gap-3 sm:grid-cols-2">{pages.map(([slug, title, description]) => <Link href={`/documentation/${slug}`} key={slug} className="surface-panel group p-5 transition hover:border-foreground/30"><div className="flex items-start justify-between gap-4"><span className="flex h-10 w-10 items-center justify-center border border-border bg-secondary"><BookOpen className="h-4 w-4" /></span><ArrowRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-1" /></div><h2 className="mt-4 font-semibold">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p></Link>)}</section></main>
+}

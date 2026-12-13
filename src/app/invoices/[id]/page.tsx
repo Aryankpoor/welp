@@ -11,6 +11,9 @@ import { ArrowLeft, Download, ExternalLink, Eye, FileText, Send } from "lucide-r
 import Link from "next/link"
 import { FeedbackDialog, type Feedback } from "@/app/components/FeedbackDialog"
 import { formatInvoiceNumber } from "@/lib/invoice-number"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 
 interface Customer {
   name: string
@@ -35,7 +38,8 @@ interface Invoice {
   items: string
   created_at: string
   payment_token: string | null
-  payment_status: "unpaid" | "customer_claimed" | "paid" | "delayed"
+  payment_status: "unpaid" | "customer_claimed" | "paid" | "partial" | "delayed"
+  amount_received: string | number
   payment_link_expires_at: string | null
   payment_link_accessed_at: string | null
   customer_marked_paid_at: string | null
@@ -60,6 +64,8 @@ export default function Invoices() {
   const [proofs, setProofs] = useState<ProofFile[]>([])
   const [viewingProof, setViewingProof] = useState<ProofFile | null>(null)
   const [paymentBusy, setPaymentBusy] = useState(false)
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
+  const [partialAmount, setPartialAmount] = useState("")
   const [disabled, setDisabled] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const name = searchParams.get("customer") as string
@@ -67,6 +73,8 @@ export default function Invoices() {
   const reactToPrintFn = useReactToPrint({ contentRef, onAfterPrint: () => { void fetch(`/api/invoices/${id}/downloaded`, { method: "POST" }) } })
   const isIndian = user?.nationality?.trim().toLowerCase() === "india"
   const showLinkActivity = isIndian && Boolean(bankInfo?.upi_id) && bankInfo?.currency === "₹"
+  const partialAmountNumber = Number(partialAmount)
+  const canRecordPartial = Number.isFinite(partialAmountNumber) && partialAmountNumber > 0 && partialAmountNumber < Number(invoice?.total_amount || 0)
 
   async function fetchData<T>(endpoint: string): Promise<T> {
     const response = await fetch(endpoint)
@@ -113,15 +121,16 @@ export default function Invoices() {
     }
   }
 
-  const updatePaymentStatus = async (status: "paid" | "unpaid") => {
+  const updatePaymentStatus = async (status: "paid" | "partial" | "unpaid", amountReceived?: number) => {
     setPaymentBusy(true)
     try {
       const response = await fetch(`/api/invoices/${id}/payment-status`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }),
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, amountReceived }),
       })
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.message || "Payment status could not be updated.")
-      setInvoice((current) => current ? { ...current, payment_status: status, payment_status_updated_at: new Date().toISOString() } as Invoice : current)
+      setInvoice((current) => current ? { ...current, payment_status: status, amount_received: payload.amount_received, payment_status_updated_at: new Date().toISOString() } as Invoice : current)
+      setPaymentDialogOpen(false)
       setFeedback({ title: status === "paid" ? "Marked as paid" : "Marked as unpaid", message: payload.message })
     } catch (error) {
       setFeedback({ kind: "error", title: "Couldn’t update payment status", message: error instanceof Error ? error.message : "Please try again." })
@@ -144,7 +153,7 @@ export default function Invoices() {
       <Card className="invoice-paper mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border-0 bg-white text-slate-900" ref={contentRef}>
         <CardContent className="p-7 sm:p-12">
           <div className="mb-12 flex flex-wrap items-start justify-between gap-8 border-b border-slate-200 pb-8">
-            <div><span className="brand-mark mb-5 print:hidden"><Download className="h-5 w-5" /></span><p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">INVOICE</p><p className="mt-2 text-3xl font-semibold tracking-tight">{formatInvoiceNumber(id)}</p></div>
+            <div>{invoice?.payment_token && <img src={`/api/public/pay/${invoice.payment_token}/logo`} alt="Invoice issuer logo" className="mb-5 max-h-16 max-w-48 object-contain" onError={(event) => { event.currentTarget.style.display = "none" }} />}<span className="brand-mark mb-5 print:hidden"><Download className="h-5 w-5" /></span><p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">INVOICE</p><p className="mt-2 text-3xl font-semibold tracking-tight">{formatInvoiceNumber(id)}</p></div>
             <div className="text-right"><p className="text-sm font-semibold">{bankInfo?.account_name}</p><p className="text-sm text-slate-500">{invoice?.created_at ? formatDateString(invoice.created_at) : ""}</p>{invoice?.due_date && <p className="mt-2 text-sm text-slate-500">Due {formatDateString(`${invoice.due_date}T00:00:00`)}</p>}</div>
           </div>
           <div className="mb-10 grid gap-8 sm:grid-cols-2">
@@ -166,15 +175,16 @@ export default function Invoices() {
           <a href={`/pay/${invoice.payment_token}`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 border border-border px-3 text-sm hover:bg-secondary">Open payment page <ExternalLink className="h-4 w-4" /></a>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <p className="border border-border bg-background p-4 text-sm"><span className="text-muted-foreground">Status</span><br /><strong className="mt-1 inline-block capitalize">{invoice.payment_status === "paid" ? "Paid" : invoice.due_date && new Date(`${invoice.due_date}T23:59:59`).getTime() < Date.now() ? "Payment not received by due date" : invoice.payment_status === "customer_claimed" ? "Customer reported payment" : invoice.payment_status.replace("_", " ")}</strong></p>
+          <p className="border border-border bg-background p-4 text-sm"><span className="text-muted-foreground">Status</span><br /><strong className="mt-1 inline-block capitalize">{invoice.payment_status === "paid" ? "Paid in full" : invoice.payment_status === "partial" ? `Partial payment · ${invoice.currency}${Number(invoice.amount_received || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} of ${invoice.currency}${Number(invoice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : invoice.due_date && new Date(`${invoice.due_date}T23:59:59`).getTime() < Date.now() ? "Payment not received by due date" : invoice.payment_status === "customer_claimed" ? "Customer reported payment" : invoice.payment_status.replace("_", " ")}</strong></p>
           {showLinkActivity && <p className="border border-border bg-background p-4 text-sm"><span className="text-muted-foreground">Payment page activity</span><br /><strong className="mt-1 inline-block">{invoice.payment_link_accessed_at ? `First accessed ${new Date(invoice.payment_link_accessed_at).toLocaleString()}` : "Not accessed yet"}</strong></p>}
         </div>
         {showLinkActivity && invoice.payment_link_accessed_at && <div className="mt-4 border border-border p-4 text-sm"><p>Payment page accessed. Please verify payment before marking the invoice as paid.</p><p className="mt-2 text-xs text-muted-foreground">This records that the payment page opened. Email security tools may open links automatically, so access does not confirm that the customer viewed or paid it.</p></div>}
         {invoice.customer_marked_paid_at && <p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">Payment marked as completed by customer. Please verify payment.</p>}
         {invoice.payment_link_expires_at && Date.now() > new Date(invoice.payment_link_expires_at).getTime() && <p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">Payment link expired. Please verify payment if the customer says they paid. The link remains usable.</p>}
         {proofs.length > 0 && <div className="mt-6"><h3 className="text-sm font-medium">Customer payment proof</h3><p className="mt-1 text-xs text-muted-foreground">View files here or download a copy. Verify the transfer independently.</p><div className="mt-3 divide-y border border-border">{proofs.map((proof) => <div key={proof.id} className="px-4 py-3"><div className="flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm"><FileText className="h-4 w-4 text-muted-foreground" />{proof.file_name}<span className="text-xs text-muted-foreground">({(proof.file_size / 1024 / 1024).toFixed(1)} MB)</span></span><span className="flex items-center gap-4"><button type="button" onClick={() => setViewingProof(proof)} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Eye className="h-4 w-4" />View</button><a href={`/api/invoices/${id}/proofs/${proof.id}?download=1`} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Download className="h-4 w-4" />Download</a></span></div></div>)}</div><p className="mt-3 border border-amber-500/40 bg-amber-500/5 p-4 text-sm">The following is the attached proof of payment by the customer. Please verify payment before marking the invoice as paid.</p></div>}
-        <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-5"><Button disabled={paymentBusy || invoice.payment_status === "paid"} onClick={() => void updatePaymentStatus("paid")}>Mark as paid</Button>{invoice.payment_status === "paid" && <Button variant="outline" disabled={paymentBusy} onClick={() => void updatePaymentStatus("unpaid")}>Mark as unpaid</Button>}</div>
+        <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-5"><Button disabled={paymentBusy || invoice.payment_status === "paid"} onClick={() => { setPartialAmount(""); setPaymentDialogOpen(true) }}>{invoice.payment_status === "partial" ? "Update payment received" : "Mark as paid"}</Button>{(invoice.payment_status === "paid" || invoice.payment_status === "partial") && <Button variant="outline" disabled={paymentBusy} onClick={() => void updatePaymentStatus("unpaid")}>Mark as unpaid</Button>}</div>
       </section>}
+      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}><DialogContent><DialogHeader><DialogTitle>Record payment received</DialogTitle><DialogDescription>Choose whether this invoice was paid in full or record the total amount received so far. Welp does not verify the transfer.</DialogDescription></DialogHeader><div className="space-y-3"><p className="text-sm text-muted-foreground">Invoice total: {invoice?.currency}{Number(invoice?.total_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p><div className="space-y-2"><Label htmlFor="partial-amount">Total received so far</Label><Input id="partial-amount" type="number" inputMode="decimal" min="0.01" max={Math.max(0, Number(invoice?.total_amount || 0) - 0.01)} step="0.01" value={partialAmount} onChange={(event) => setPartialAmount(event.target.value)} placeholder="e.g. 125.50" /><p className="text-xs text-muted-foreground">Enter a positive amount below the invoice total. Decimals are supported.</p></div></div><DialogFooter className="gap-2 sm:gap-2"><Button type="button" variant="outline" disabled={paymentBusy || !canRecordPartial} onClick={() => void updatePaymentStatus("partial", partialAmountNumber)}>{paymentBusy ? "Saving…" : "Record partial payment"}</Button><Button type="button" disabled={paymentBusy} onClick={() => void updatePaymentStatus("paid")}>{paymentBusy ? "Saving…" : "Paid in full"}</Button></DialogFooter></DialogContent></Dialog>
       {viewingProof && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" role="presentation" onClick={() => setViewingProof(null)}><section role="dialog" aria-modal="true" aria-labelledby="proof-view-title" className="flex h-[90vh] w-full max-w-5xl flex-col border border-border bg-card p-4" onClick={(event) => event.stopPropagation()}><div className="mb-3 flex items-center justify-between gap-4"><h2 id="proof-view-title" className="truncate text-sm font-medium">{viewingProof.file_name}</h2><Button variant="outline" onClick={() => setViewingProof(null)}>Close</Button></div>{viewingProof.content_type.startsWith("image/") ? <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-black"><img src={`/api/invoices/${id}/proofs/${viewingProof.id}`} alt={viewingProof.file_name} className="max-h-full max-w-full object-contain" /></div> : <iframe title={viewingProof.file_name} src={`/api/invoices/${id}/proofs/${viewingProof.id}`} className="min-h-0 flex-1 border-0 bg-white" />}</section></div>}
       <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />
     </main>

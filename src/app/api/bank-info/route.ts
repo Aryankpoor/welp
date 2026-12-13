@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const bankInfo = await getUserBankInfo(user.id);
-    return NextResponse.json({ message: "Fetched payment details", bankInfo });
+    return NextResponse.json({ message: "Fetched payment details", bankInfo: bankInfo.map(({ invoice_logo_object_key, ...item }) => ({ ...item, invoice_logo_url: invoice_logo_object_key ? "/api/settings/invoice-logo" : null })) });
   } catch (error) {
     console.error("Failed to fetch payment details", error);
     return NextResponse.json({ message: "An error occurred" }, { status: 500 });

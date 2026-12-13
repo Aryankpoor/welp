@@ -28,20 +28,22 @@ export async function DELETE(request: NextRequest) {
     const proofs = invoiceIds.length
       ? await db.select({ object_key: paymentProofsTable.object_key }).from(paymentProofsTable).where(inArray(paymentProofsTable.invoice_id, invoiceIds))
       : [];
+    const [bankInfo] = await db.select({ invoice_logo_object_key: bankInfoTable.invoice_logo_object_key }).from(bankInfoTable).where(eq(bankInfoTable.owner_id, currentUser.id)).limit(1);
+    const storedObjects = [...proofs.map(({ object_key }) => object_key), ...(bankInfo?.invoice_logo_object_key ? [bankInfo.invoice_logo_object_key] : [])];
 
     // Remove private R2 objects before their database references. If storage is
     // unavailable, keep account rows in place; a failed batch can be partial.
-    if (proofs.length && !isR2Configured()) {
+    if (storedObjects.length && !isR2Configured()) {
       return NextResponse.json({ message: "Private file storage is temporarily unavailable. Your account has not been deleted; please try again later." }, { status: 503 });
     }
-    if (proofs.length) {
+    if (storedObjects.length) {
       const storage = getR2Client();
       const bucket = getR2Bucket();
-      for (let offset = 0; offset < proofs.length; offset += 1000) {
-        const batch = proofs.slice(offset, offset + 1000);
+      for (let offset = 0; offset < storedObjects.length; offset += 1000) {
+        const batch = storedObjects.slice(offset, offset + 1000);
         const result = await storage.send(new DeleteObjectsCommand({
           Bucket: bucket,
-          Delete: { Objects: batch.map(({ object_key }) => ({ Key: object_key })), Quiet: false },
+          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: false },
         }));
         if (result.Errors?.length) throw new Error(`R2 could not delete ${result.Errors.length} private proof object(s)`);
       }

@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { eq } from "drizzle-orm";
 import { emailOTP } from "better-auth/plugins";
 import { Resend } from "resend";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
@@ -42,6 +43,7 @@ export const auth = betterAuth({
       nationality: { type: "string", required: true, input: true },
       termsAcceptedAt: { type: "date", required: true, input: true },
       termsVersion: { type: "string", required: true, input: true },
+      hasCompletedGuide: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   emailAndPassword: {
@@ -56,6 +58,7 @@ export const auth = betterAuth({
       create: {
         async after(createdUser) {
           // Only send signup verification after a genuinely new user row is created.
+          await db.update(schema.user).set({ hasCompletedGuide: false }).where(eq(schema.user.id, createdUser.id));
           await auth.api.sendVerificationOTP({
             body: { email: createdUser.email, type: "email-verification" },
           });

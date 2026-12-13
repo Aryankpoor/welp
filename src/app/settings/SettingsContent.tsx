@@ -20,6 +20,7 @@ interface PaymentInfo {
   upi_id: string | null
   currency: string
   show_upi_id_on_invoice: boolean
+  invoice_logo_url: string | null
 }
 
 export default function SettingsContent({ section }: { section: "profile" | "payment-options" }) {
@@ -49,6 +50,9 @@ export default function SettingsContent({ section }: { section: "profile" | "pay
   const [exportMessage, setExportMessage] = useState("")
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteMessage, setDeleteMessage] = useState("")
+  const [invoiceLogoUrl, setInvoiceLogoUrl] = useState("")
+  const [invoiceLogoFile, setInvoiceLogoFile] = useState<File | null>(null)
+  const [invoiceLogoBusy, setInvoiceLogoBusy] = useState(false)
 
   const deleteAccount = async () => {
     setDeleteBusy(true)
@@ -73,6 +77,7 @@ export default function SettingsContent({ section }: { section: "profile" | "pay
       if (!response.ok) throw new Error(data.message || "Could not load payment details.")
       const saved: PaymentInfo | undefined = data?.bankInfo?.[0]
       if (saved) {
+        setInvoiceLogoUrl(saved.invoice_logo_url ? `/api/settings/invoice-logo?v=${Date.now()}` : "")
         setBankInfo(saved)
         setInputBankInfo({
           accountName: saved.account_name || "",
@@ -237,6 +242,37 @@ export default function SettingsContent({ section }: { section: "profile" | "pay
     }
   }
 
+  const saveInvoiceLogo = async () => {
+    if (!invoiceLogoFile) return
+    setInvoiceLogoBusy(true)
+    try {
+      const form = new FormData()
+      form.append("file", invoiceLogoFile)
+      const savedResponse = await fetch("/api/settings/invoice-logo", { method: "POST", body: form })
+      const saved = await savedResponse.json()
+      if (!savedResponse.ok) throw new Error(saved.message || "Logo could not be saved.")
+      setInvoiceLogoUrl(`/api/settings/invoice-logo?v=${Date.now()}`)
+      setInvoiceLogoFile(null)
+      setFeedback({ title: "Invoice logo saved", message: "Your logo will appear in the header of new invoice previews and emails." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t save invoice logo", message: error instanceof Error ? error.message : "Please try again." })
+    } finally { setInvoiceLogoBusy(false) }
+  }
+
+  const removeInvoiceLogo = async () => {
+    setInvoiceLogoBusy(true)
+    try {
+      const response = await fetch("/api/settings/invoice-logo", { method: "DELETE" })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.message || "Logo could not be removed.")
+      setInvoiceLogoUrl("")
+      setInvoiceLogoFile(null)
+      setFeedback({ title: "Invoice logo removed", message: "New invoice documents will use the standard Welp header." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t remove invoice logo", message: error instanceof Error ? error.message : "Please try again." })
+    } finally { setInvoiceLogoBusy(false) }
+  }
+
   if (!isLoaded || !isSignedIn) return <p>Loading...</p>
 
   return (
@@ -274,7 +310,7 @@ export default function SettingsContent({ section }: { section: "profile" | "pay
                     <AlertDialogDescription>This action cannot be undone. Download your data first if you need a copy.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="space-y-4 text-sm leading-6">
-                    <section><h3 className="font-semibold text-foreground">Deleted from Welp’s active database and file storage</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground"><li>Your profile, sign-in credentials, linked authentication records, and sessions.</li><li>Your saved account and payment information, including any UPI ID.</li><li>Your customer records, invoices, line items, amounts, due dates, payment statuses, and payment-link activity.</li><li>Payment-proof metadata and uploaded proof files stored in Welp’s private Cloudflare R2 bucket.</li><li>Your proof-retention preference and in-app notifications.</li></ul></section>
+                    <section><h3 className="font-semibold text-foreground">Deleted from Welp’s active database and file storage</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground"><li>Your profile, sign-in credentials, linked authentication records, and sessions.</li><li>Your saved account and payment information, including any UPI ID and custom invoice logo.</li><li>Your customer records, invoices, line items, amounts, due dates, payment statuses, and payment-link activity.</li><li>Payment-proof metadata and uploaded proof files stored in Welp’s private Cloudflare R2 bucket.</li><li>Your proof-retention preference and in-app notifications.</li></ul></section>
                     <section><h3 className="font-semibold text-foreground">What may remain, and for how long</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground"><li>Welp does not currently keep a separate legal archive of account records. No account content is intentionally retained in the active Welp database or R2 storage after successful deletion.</li><li><Link className="underline underline-offset-4 text-foreground" href="https://neon.com/docs/postgres/backup-restore/history-window" target="_blank" rel="noreferrer">Neon change history</Link> may allow an earlier database state to be restored during the project’s configured history window. Neon Free currently allows up to 6 hours; paid-plan settings may allow longer. Any database snapshots created separately may retain their captured data until the snapshot is deleted.</li><li><Link className="underline underline-offset-4 text-foreground" href="https://resend.com/security/gdpr" target="_blank" rel="noreferrer">Resend email and log data</Link> is retained for 30 days on its Free, Pro, and Scale plans. This can include email content and delivery records for messages Welp sent.</li><li><Link className="underline underline-offset-4 text-foreground" href="https://vercel.com/docs/logs/runtime" target="_blank" rel="noreferrer">Vercel runtime logs</Link> are retained according to plan: 1 hour on Hobby, 1 day on Pro, or 3 days on Enterprise; Observability Plus plans allow up to 30 days. <Link className="underline underline-offset-4 text-foreground" href="https://docs.netlify.com/manage/monitoring/logs/" target="_blank" rel="noreferrer">Netlify function logs</Link> are kept for at least 24 hours and up to 7 days depending on plan. Hosting plan settings may change these periods.</li><li>Invoices or messages already delivered to recipients, and copies they downloaded, are outside Welp’s control and are not recalled by account deletion.</li></ul></section>
                     <p className="text-muted-foreground">If a deletion step fails, your account may remain active and some proof files may already have been removed; contact support before retrying if you are unsure. Read the <Link className="underline underline-offset-4 text-foreground" href="/legal/data-retention" target="_blank">Data Retention and Account Deletion policy</Link> and <Link className="underline underline-offset-4 text-foreground" href="/legal/privacy" target="_blank">Privacy Notice</Link>. Questions? Email <a className="underline underline-offset-4 text-foreground" href="mailto:aryankap.hatbox791@simplelogin.fr">aryankap.hatbox791@simplelogin.fr</a>.</p>
                   </div>
@@ -398,6 +434,18 @@ export default function SettingsContent({ section }: { section: "profile" | "pay
           </div>
         </aside>
       </div>
+      <Card className="surface-panel mt-6 overflow-hidden">
+        <CardHeader><CardTitle className="text-xl tracking-tight">Custom invoice logo</CardTitle><CardDescription>Add a logo to the invoice header. It appears on invoice previews, downloads, and emailed invoices.</CardDescription></CardHeader>
+        <CardContent className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div className="space-y-3">
+            <Label htmlFor="invoice-logo">Choose an image</Label>
+            <Input id="invoice-logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon" onChange={(event) => setInvoiceLogoFile(event.target.files?.[0] ?? null)} />
+            <p className="text-xs leading-5 text-muted-foreground">PNG, JPEG, WebP, GIF, or ICO. Maximum 3 MB. Uploads go to your private storage and are only displayed on invoices.</p>
+            <div className="flex flex-wrap gap-3"><Button type="button" disabled={!invoiceLogoFile || invoiceLogoBusy} onClick={() => void saveInvoiceLogo()}>{invoiceLogoBusy ? "Saving…" : "Save logo"}</Button>{invoiceLogoUrl && <Button type="button" variant="outline" disabled={invoiceLogoBusy} onClick={() => void removeInvoiceLogo()}>Remove logo</Button>}</div>
+          </div>
+          <div className="flex min-h-24 min-w-40 items-center justify-center border border-dashed border-border bg-background p-4">{invoiceLogoUrl ? <img src={invoiceLogoUrl} alt="Current invoice logo" className="max-h-20 max-w-48 object-contain" /> : <span className="text-xs text-muted-foreground">Logo preview</span>}</div>
+        </CardContent>
+      </Card>
       </>}
       <FeedbackDialog feedback={feedback} onClose={() => setFeedback(null)} />
     </main>

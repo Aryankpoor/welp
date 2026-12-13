@@ -141,6 +141,14 @@
   padding-top: 1rem;
   border-top: 1px solid hsl(var(--border));
 }
+.sidebar-guide {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--border));
+}
+.sidebar-docs {
+  margin-top: 0.75rem;
+}
 .sidebar-label {
   padding: 0 0.75rem 0.75rem;
   color: hsl(var(--muted-foreground));

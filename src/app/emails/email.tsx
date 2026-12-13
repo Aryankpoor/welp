@@ -21,11 +21,12 @@ interface Props {
   paymentUrl?: string | null
   paymentLinkExpiresAt?: Date | string | null
   dueDate?: string | null
+  logoUrl?: string | null
 }
 
 const money = (value: number, currency: string) => `${currency}${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-export default function EmailTemplate({ invoiceID, items, amount, issuerName, accountInformation, upiId, currency, invoiceTitle, paymentUrl, paymentLinkExpiresAt, dueDate }: Props) {
+export default function EmailTemplate({ invoiceID, items, amount, issuerName, accountInformation, upiId, currency, invoiceTitle, paymentUrl, paymentLinkExpiresAt, dueDate, logoUrl }: Props) {
   const invoiceNumber = formatInvoiceNumber(invoiceID)
   const cell = { padding: "14px 12px", borderBottom: "1px solid #ededed", fontSize: "13px", lineHeight: "20px" }
   const headingCell = { ...cell, color: "#777777", fontSize: "10px", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" as const }
@@ -38,7 +39,7 @@ export default function EmailTemplate({ invoiceID, items, amount, issuerName, ac
         <Container style={{ width: "100%", maxWidth: "620px", margin: "0 auto", backgroundColor: "#ffffff", border: "1px solid #e5e5e5" }}>
           <Section style={{ padding: "24px 32px", backgroundColor: "#080808", color: "#ffffff" }}>
             <table role="presentation" style={{ width: "100%", borderCollapse: "collapse" }}><tbody><tr>
-              <td style={{ color: "#ffffff", fontSize: "20px", fontWeight: 600, letterSpacing: "-0.04em" }}>welp.</td>
+              <td style={{ color: "#ffffff", fontSize: "20px", fontWeight: 600, letterSpacing: "-0.04em" }}>{logoUrl ? <img src={logoUrl} alt="Invoice issuer logo" width="100" style={{ display: "block", maxHeight: "48px", maxWidth: "100px", objectFit: "contain" }} /> : "welp."}</td>
               <td style={{ color: "#aaaaaa", textAlign: "right", fontSize: "10px", fontWeight: 600, letterSpacing: "0.16em" }}>INVOICE</td>
             </tr></tbody></table>
           </Section>
