@@ -1,6 +1,6 @@
 import { invoicesDB, customersDB, bankInfoDB } from ".";
-import { invoicesTable, customersTable, bankInfoTable, paymentProofsTable, user } from "./schema";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { invoicesTable, customersTable, bankInfoTable, paymentProofsTable, proofRetentionSettings, userNotifications, user } from "./schema";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 // Add a row to the invoices table.
@@ -68,9 +68,9 @@ export const createInvoiceProof = async (proof: {
   return created;
 };
 
-export const finalizeInvoiceProofUpload = async (proof_id: number, invoice_id: number, object_key: string, aiReview?: { status: string; result: string | null; reviewedAt: Date | null }) => {
+export const finalizeInvoiceProofUpload = async (proof_id: number, invoice_id: number, object_key: string, aiReview?: { status: string; result: string | null; reviewedAt: Date | null }, retentionExpiresAt?: Date | null) => {
   const [proof] = await invoicesDB.update(paymentProofsTable)
-    .set({ object_key, uploaded: true, ai_review_status: aiReview?.status ?? "not_requested", ai_review_result: aiReview?.result ?? null, ai_reviewed_at: aiReview?.reviewedAt ?? null })
+    .set({ object_key, uploaded: true, ai_review_status: aiReview?.status ?? "not_requested", ai_review_result: aiReview?.result ?? null, ai_reviewed_at: aiReview?.reviewedAt ?? null, retention_expires_at: retentionExpiresAt ?? null })
     .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)))
     .returning();
   return proof;
@@ -80,6 +80,64 @@ export const deleteInvoiceProof = async (proof_id: number, invoice_id: number) =
   await invoicesDB.delete(paymentProofsTable)
     .where(and(eq(paymentProofsTable.id, proof_id), eq(paymentProofsTable.invoice_id, invoice_id)));
 };
+
+export const getProofRetentionDays = async (user_id: string) => {
+  const [setting] = await invoicesDB.select().from(proofRetentionSettings).where(eq(proofRetentionSettings.user_id, user_id)).limit(1);
+  return setting ? setting.proof_retention_days : 365;
+};
+
+export const saveProofRetentionDays = async (user_id: string, days: number | null) => {
+  await invoicesDB.insert(proofRetentionSettings).values({ user_id, proof_retention_days: days, updated_at: new Date() })
+    .onConflictDoUpdate({ target: proofRetentionSettings.user_id, set: { proof_retention_days: days, updated_at: new Date() } });
+};
+
+export const getUserProofsWithInvoices = async (user_id: string) => invoicesDB
+  .select({ proof: paymentProofsTable, invoice: invoicesTable })
+  .from(paymentProofsTable).innerJoin(invoicesTable, eq(paymentProofsTable.invoice_id, invoicesTable.id))
+  .where(and(eq(invoicesTable.owner_id, user_id), eq(paymentProofsTable.uploaded, true)))
+  .orderBy(asc(paymentProofsTable.created_at));
+
+export const deleteUploadedProofRecord = async (proof_id: number) => {
+  await invoicesDB.delete(paymentProofsTable).where(eq(paymentProofsTable.id, proof_id));
+};
+
+export const markProofRetentionNoticeSent = async (proof_id: number) => {
+  await invoicesDB.update(paymentProofsTable).set({ retention_notice_sent_at: new Date() })
+    .where(and(eq(paymentProofsTable.id, proof_id), isNull(paymentProofsTable.retention_notice_sent_at)));
+};
+
+export const resetProofRetentionNotices = async (user_id: string, days: number | null) => {
+  const ownedInvoices = await invoicesDB.select({ id: invoicesTable.id }).from(invoicesTable).where(eq(invoicesTable.owner_id, user_id));
+  const invoiceIds = ownedInvoices.map((invoice) => invoice.id);
+  if (invoiceIds.length) {
+    const expiresAt = days === null ? null : new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    await invoicesDB.update(paymentProofsTable).set({ retention_notice_sent_at: null, retention_expires_at: expiresAt })
+      .where(inArray(paymentProofsTable.invoice_id, invoiceIds));
+  }
+  await invoicesDB.delete(userNotifications).where(and(eq(userNotifications.user_id, user_id), eq(userNotifications.kind, "proofs_expiring")));
+};
+
+export const createUserNotification = async (notification: { id: string; user_id: string; kind: string; message: string }) => {
+  const [created] = await invoicesDB.insert(userNotifications).values(notification).onConflictDoNothing({ target: userNotifications.id }).returning();
+  return created;
+};
+
+export const getUserNotifications = async (user_id: string) => invoicesDB.select().from(userNotifications)
+  .where(eq(userNotifications.user_id, user_id)).orderBy(desc(userNotifications.created_at)).limit(20);
+
+export const markUserNotificationsRead = async (user_id: string, notificationIds: string[]) => {
+  if (!notificationIds.length) return;
+  await invoicesDB.update(userNotifications).set({ read_at: new Date() })
+    .where(and(eq(userNotifications.user_id, user_id), inArray(userNotifications.id, notificationIds), isNull(userNotifications.read_at)));
+};
+
+export const markNotificationEmailSent = async (notification_id: string) => {
+  await invoicesDB.update(userNotifications).set({ email_sent_at: new Date() })
+    .where(and(eq(userNotifications.id, notification_id), isNull(userNotifications.email_sent_at)));
+};
+
+export const getPendingNotificationEmails = async () => invoicesDB.select().from(userNotifications)
+  .where(isNull(userNotifications.email_sent_at)).orderBy(asc(userNotifications.created_at)).limit(100);
 
 export const setInvoicePaymentStatus = async (invoice_id: number, owner_id: string, status: "paid" | "unpaid") => {
   const [updated] = await invoicesDB.update(invoicesTable)

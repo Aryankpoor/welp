@@ -1,8 +1,9 @@
 import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { NextRequest, NextResponse } from "next/server";
-import { finalizeInvoiceProofUpload, getInvoiceByPaymentToken, getInvoiceProof } from "@/app/db/actions";
+import { finalizeInvoiceProofUpload, getInvoiceByPaymentToken, getInvoiceProof, getProofRetentionDays, markProofRetentionNoticeSent } from "@/app/db/actions";
 import { getR2Bucket, getR2Client, isR2Configured } from "@/lib/r2";
 import { isPaymentProofType } from "@/lib/proof-files";
+import { createAndEmailRetentionNotice } from "@/lib/retention-notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,7 +39,17 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
       MetadataDirective: "REPLACE",
     }));
     await client.send(new DeleteObjectCommand({ Bucket: getR2Bucket(), Key: proof.object_key }));
-    await finalizeInvoiceProofUpload(proof.id, invoice.id, finalKey);
+    const retentionDays = await getProofRetentionDays(invoice.owner_id);
+    const retentionExpiresAt = retentionDays === null ? null : new Date(Date.now() + retentionDays * 24 * 60 * 60 * 1000);
+    await finalizeInvoiceProofUpload(proof.id, invoice.id, finalKey, undefined, retentionExpiresAt);
+    if (retentionDays !== null && retentionDays <= 5) {
+      const expiresAt = retentionExpiresAt!;
+      await createAndEmailRetentionNotice({
+        id: `proof-short-retention-${proof.id}-${expiresAt.getTime()}`, userId: invoice.owner_id, kind: "proofs_expiring",
+        message: `Payment proof “${proof.file_name}” is scheduled to expire on ${new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" }).format(expiresAt)} under your retention setting. Extend retention in Settings if you need to keep it longer.`,
+      });
+      await markProofRetentionNoticeSent(proof.id);
+    }
     return NextResponse.json({ message: "Proof attached." });
   } catch (error) {
     console.error("Unable to confirm proof upload", error);

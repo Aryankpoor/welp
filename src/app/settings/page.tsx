@@ -35,6 +35,11 @@ export default function Component() {
   const [newEmailOtp, setNewEmailOtp] = useState("")
   const [emailChangeStep, setEmailChangeStep] = useState<"idle" | "current" | "new">("idle")
   const [profileBusy, setProfileBusy] = useState(false)
+  const [retentionDays, setRetentionDays] = useState("365")
+  const [retentionBusy, setRetentionBusy] = useState(false)
+  const [exportBusy, setExportBusy] = useState(false)
+  const [exportEstimate, setExportEstimate] = useState<number | null>(null)
+  const [exportMessage, setExportMessage] = useState("")
 
   const fetchBankInfo = useCallback(async () => {
     try {
@@ -63,6 +68,54 @@ export default function Component() {
       setProfileNationality(user.nationality || "")
     }
   }, [user, fetchBankInfo])
+
+  useEffect(() => {
+    if (!user) return
+    fetch("/api/privacy/retention", { cache: "no-store" }).then(async (response) => {
+      if (!response.ok) return
+      const data = await response.json()
+      setRetentionDays(data.retentionDays === null ? "never" : String(data.retentionDays ?? 365))
+    }).catch(() => undefined)
+    fetch("/api/privacy/export", { cache: "no-store" }).then(async (response) => {
+      if (response.ok) setExportEstimate((await response.json()).estimatedSeconds)
+    }).catch(() => undefined)
+  }, [user])
+
+  const saveRetention = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setRetentionBusy(true)
+    try {
+      const value = retentionDays === "never" ? null : Number(retentionDays)
+      const response = await fetch("/api/privacy/retention", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ retentionDays: value }) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Retention setting could not be saved.")
+      setFeedback({ title: "Retention setting saved", message: "Your payment proof retention preference has been updated." })
+    } catch (error) {
+      setFeedback({ kind: "error", title: "Couldn’t save retention setting", message: error instanceof Error ? error.message : "Please try again." })
+    } finally { setRetentionBusy(false) }
+  }
+
+  const downloadDataExport = async () => {
+    setExportBusy(true)
+    setExportMessage(exportEstimate ? `Preparing your files. Estimated time: about ${exportEstimate} seconds.` : "Preparing your account export…")
+    const startedAt = Date.now()
+    try {
+      const response = await fetch("/api/privacy/export", { method: "POST" })
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.message || "Export could not be prepared.")
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = `welp-data-export-${new Date().toISOString().slice(0, 10)}.zip`
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url)
+      setExportMessage(`Your export is ready. Preparation took ${Math.max(1, Math.ceil((Date.now() - startedAt) / 1000))} seconds.`)
+    } catch (error) {
+      setExportMessage(error instanceof Error ? error.message : "Export could not be prepared. Please try again.")
+    } finally { setExportBusy(false) }
+  }
 
   const saveProfile = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -166,6 +219,26 @@ export default function Component() {
         <h1 className="page-title">Payment details</h1>
         <p className="page-description">Set the payment information that appears on your invoices.</p>
       </header>
+      <Card className="surface-panel mb-6 overflow-hidden">
+        <CardHeader><CardTitle className="text-xl tracking-tight">Privacy and your data</CardTitle><CardDescription>Choose how long uploaded payment proof files stay in Welp and download a copy of your account data.</CardDescription></CardHeader>
+        <CardContent className="grid gap-8 lg:grid-cols-2">
+          <form onSubmit={saveRetention} className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="proofRetention">Payment proof retention</Label>
+              <div className="flex flex-wrap items-center gap-3"><Input id="proofRetention" type="number" min={3} max={1825} step={1} disabled={retentionDays === "never"} value={retentionDays === "never" ? "" : retentionDays} onChange={(event) => setRetentionDays(event.target.value)} placeholder="365" className="max-w-40" /><span className="text-sm text-muted-foreground">days</span>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={retentionDays === "never"} onChange={(event) => setRetentionDays(event.target.checked ? "never" : "365")} />No automatic expiry</label>
+              </div>
+              <p className="text-xs leading-5 text-muted-foreground">Choose 3–1,825 days. New accounts default to 365 days. Expired uploaded proof files are removed from Welp’s active file storage and their Welp records are deleted. Check that your chosen period meets recordkeeping duties that apply to you. Backups and provider logs can have separate retention periods.</p>
+            </div>
+            <PulsatingButton type="submit" disabled={retentionBusy || (retentionDays !== "never" && (!/^\d+$/.test(retentionDays) || Number(retentionDays) < 3 || Number(retentionDays) > 1825))} className="rounded-xl">{retentionBusy ? "Saving…" : "Save retention setting"}</PulsatingButton>
+          </form>
+          <div className="space-y-3">
+            <div><h3 className="font-medium">Download your data</h3><p className="mt-1 text-sm text-muted-foreground">Get a ZIP containing a readable PDF summary, structured JSON records, and uploaded payment proof files.</p></div>
+            <PulsatingButton type="button" disabled={exportBusy} onClick={() => void downloadDataExport()} className="rounded-xl">{exportBusy ? "Preparing export…" : "Download all my data"}</PulsatingButton>
+            <p aria-live="polite" className="text-xs leading-5 text-muted-foreground">{exportMessage || (exportEstimate ? `Estimated preparation time: about ${exportEstimate} seconds. The estimate may vary with file size and connection speed.` : "Preparing an estimate…")}</p>
+            <div className="border-t pt-3"><h3 className="font-medium">Account deletion</h3><p className="mt-1 text-sm text-muted-foreground">Self-service account deletion will be available after Welp’s restricted archive is implemented, so legally required records can be handled safely. You can request access, correction, or deletion by contacting <a className="underline underline-offset-4" href="mailto:aryankap.hatbox791@simplelogin.fr">aryankap.hatbox791@simplelogin.fr</a>.</p></div>
+          </div>
+        </CardContent>
+      </Card>
       <Card className="surface-panel mb-6 overflow-hidden">
         <CardHeader><CardTitle className="text-xl tracking-tight">Profile</CardTitle><CardDescription>Manage the name, nationality, and email on your Welp account.</CardDescription></CardHeader>
         <CardContent className="grid gap-8 lg:grid-cols-2">

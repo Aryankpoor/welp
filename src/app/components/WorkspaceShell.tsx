@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { FilePlus2, ReceiptText, Settings2, Users, Shield, FileText, Database } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
+import RetentionNotice from "@/app/components/RetentionNotice"
 
 const links = [
   { href: "/dashboard", label: "Create invoice", icon: FilePlus2 },
@@ -36,7 +37,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
           <Link href="/legal/data-retention" className={`sidebar-link ${pathname === "/legal/data-retention" ? "sidebar-link-active" : ""}`}><Database className="h-4 w-4" strokeWidth={1.7} /><span>Data retention</span></Link>
         </div>
       </aside>
-      <div className="workspace-main">{children}</div>
+      <div className="workspace-main"><RetentionNotice />{children}</div>
     </div>
   )
 }

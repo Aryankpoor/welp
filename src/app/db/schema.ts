@@ -1,4 +1,5 @@
-import { boolean, text, serial, pgTable, timestamp, numeric, integer, date } from "drizzle-orm/pg-core";
+import { boolean, text, serial, pgTable, timestamp, numeric, integer, date, check, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 // Better Auth tables. Keep the property names aligned with Better Auth's
 // default Drizzle schema so its adapter can use them without custom mapping.
@@ -85,8 +86,26 @@ export const paymentProofsTable = pgTable("payment_proofs", {
     ai_review_status: text("ai_review_status").notNull().default("not_requested"),
     ai_review_result: text("ai_review_result"),
     ai_reviewed_at: timestamp("ai_reviewed_at"),
+    retention_notice_sent_at: timestamp("retention_notice_sent_at"),
+    retention_expires_at: timestamp("retention_expires_at"),
     created_at: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const proofRetentionSettings = pgTable("proof_retention_settings", {
+    user_id: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+    proof_retention_days: integer("proof_retention_days").default(365),
+    updated_at: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [check("proof_retention_days_range", sql`${table.proof_retention_days} IS NULL OR ${table.proof_retention_days} BETWEEN 3 AND 1825`)]);
+
+export const userNotifications = pgTable("user_notifications", {
+    id: text("id").primaryKey(),
+    user_id: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    message: text("message").notNull(),
+    created_at: timestamp("created_at").notNull().defaultNow(),
+    read_at: timestamp("read_at"),
+    email_sent_at: timestamp("email_sent_at"),
+}, (table) => [index("user_notifications_user_created_idx").on(table.user_id, table.created_at)]);
 
 
 export const customersTable = pgTable("customers", {
