@@ -61,6 +61,7 @@ export const invoicesTable = pgTable("invoices", {
     items: text("items").notNull(),
     created_at: timestamp("created_at").defaultNow(),
     total_amount: numeric("total_amount").notNull(),
+    currency: text("currency").notNull().default("$"),
     due_date: date("due_date", { mode: "string" }),
     invoice_sent_at: timestamp("invoice_sent_at"),
     downloaded_at: timestamp("downloaded_at"),

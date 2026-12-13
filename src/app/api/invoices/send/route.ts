@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
         issuerName: bankInfo.account_name,
         accountInformation: bankInfo.account_information,
         upiId: hasUpiPaymentLink ? bankInfo.upi_id : null,
-        currency: bankInfo.currency,
+        currency: invoice.currency || bankInfo.currency,
         invoiceTitle: invoice.title,
         paymentUrl,
         paymentLinkExpiresAt: invoice.payment_link_expires_at,

@@ -29,6 +29,7 @@ interface Invoice {
   id: string
   title: string
   total_amount: number
+  currency: string
   items: string
   created_at: string
   payment_token: string | null
@@ -154,7 +155,7 @@ export default function Invoices() {
             </div>
           </div>
           <div className="mb-6"><h2 className="mb-4 text-lg font-semibold">{invoice?.title}</h2>{invoice?.items && <InvoiceTable itemList={JSON.parse(invoice.items)} />}</div>
-          <div className="flex justify-end border-t border-slate-200 pt-6"><div className="min-w-56"><p className="flex justify-between gap-8 text-sm text-slate-500"><span>Total due</span><span className="text-2xl font-semibold text-slate-900">{bankInfo?.currency}{invoice?.total_amount ? Number(invoice.total_amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"}</span></p></div></div>
+          <div className="flex justify-end border-t border-slate-200 pt-6"><div className="min-w-56"><p className="flex justify-between gap-8 text-sm text-slate-500"><span>Total due</span><span className="text-2xl font-semibold text-slate-900">{invoice?.currency || bankInfo?.currency}{invoice?.total_amount ? Number(invoice.total_amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"}</span></p></div></div>
         </CardContent>
       </Card>
       {invoice?.payment_token && <section className="surface-panel mx-auto mt-6 max-w-4xl p-6 sm:p-8">

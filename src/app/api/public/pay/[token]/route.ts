@@ -23,7 +23,7 @@ export async function GET(_req: NextRequest, { params }: { params: { token: stri
       invoice: {
         title: invoice.title,
         amount: Number(invoice.total_amount),
-        currency: paymentInfo?.currency ?? "",
+        currency: invoice.currency || paymentInfo?.currency || "",
         createdAt: invoice.created_at,
         status: invoice.payment_status,
         expiresAt: invoice.payment_link_expires_at,

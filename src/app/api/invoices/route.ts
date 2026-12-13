@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
       customer_id: customer,
       title: title.trim(),
       total_amount: String(total),
+      currency: paymentInfo?.currency || "$",
       items: JSON.stringify(items),
       enable_upi: Boolean(enableUpi),
       payment_link_expires_at: expiresAt,

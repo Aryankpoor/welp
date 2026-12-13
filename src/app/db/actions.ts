@@ -11,6 +11,7 @@ export const createInvoice = async (invoice: any) => {
     title: invoice.title,
     items: invoice.items,
     total_amount: invoice.total_amount,
+    currency: invoice.currency,
     // Every invoice gets a private, unguessable customer page for payment proof uploads.
     payment_token: randomUUID(),
     payment_status: "unpaid",
