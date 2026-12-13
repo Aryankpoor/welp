@@ -71,11 +71,11 @@ export default function EmailTemplate({ invoiceID, items, amount, issuerName, ac
 
             <Section style={{ marginTop: "20px", padding: "18px 20px", border: "1px solid #e5e5e5", backgroundColor: "#fafafa" }}>
               <Text style={{ margin: 0, color: "#777777", fontSize: "10px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" }}>Payment information</Text>
-              <Text style={{ margin: "10px 0 0", color: "#222222", fontSize: "13px", lineHeight: "21px", whiteSpace: "pre-wrap" }}>{accountInformation || "Please contact the invoice issuer for payment instructions."}{upiId ? <><br />UPI ID: {upiId}</> : null}</Text>
+              <Text style={{ margin: "10px 0 0", color: "#222222", fontSize: "13px", lineHeight: "21px", whiteSpace: "pre-wrap" }}>{accountInformation || "Please contact the invoice issuer for payment instructions."}</Text>
             </Section>
             {paymentUrl && upiId && <Section style={{ marginTop: "18px", padding: "20px", border: "1px solid #d9eee5", backgroundColor: "#f4fbf7" }}>
               <Text style={{ margin: 0, color: "#111111", fontSize: "15px", fontWeight: 600 }}>Pay directly with UPI</Text>
-              <Text style={{ margin: "8px 0 0", color: "#555555", fontSize: "13px", lineHeight: "20px" }}>Open the secure payment page to launch a UPI app or scan a QR code. Confirm the payee and amount in your payment app.</Text>
+              <Text style={{ margin: "8px 0 0", color: "#555555", fontSize: "13px", lineHeight: "20px" }}>Open the secure payment page to view payment instructions and scan the QR code. Confirm the payee and amount in your payment app.</Text>
               <table role="presentation" style={{ marginTop: "16px", borderCollapse: "collapse" }}><tbody><tr><td style={{ backgroundColor: "#111111", padding: "12px 18px" }}><a href={paymentUrl} style={{ color: "#ffffff", fontSize: "13px", fontWeight: 600, textDecoration: "none" }}>Open payment page</a></td></tr></tbody></table>
               {paymentLinkExpiresAt && <Text style={{ margin: "12px 0 0", color: "#666666", fontSize: "11px", lineHeight: "17px" }}>Suggested expiry: {new Date(paymentLinkExpiresAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}. The payment link remains usable after this date; please confirm late payments with the invoice sender.</Text>}
               <Text style={{ margin: "10px 0 0", color: "#666666", fontSize: "11px", lineHeight: "17px" }}>Welp does not receive or verify UPI payments. The invoice sender will check their account before marking this invoice paid.</Text>
@@ -88,3 +88,4 @@ export default function EmailTemplate({ invoiceID, items, amount, issuerName, ac
     </Html>
   )
 }
+
