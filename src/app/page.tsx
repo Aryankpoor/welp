@@ -16,7 +16,7 @@ const structuredData = {
   "@graph": [
     { "@type": "WebSite", "@id": "https://welp.co.in/#website", name: "Welp", url: "https://welp.co.in/" },
     { "@type": "WebApplication", "@id": "https://welp.co.in/#app", name: "Welp", url: "https://welp.co.in/", applicationCategory: "BusinessApplication", operatingSystem: "Any", description, isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
-    { "@type": "SoftwareSourceCode", name: "Welp source code", codeRepository: "https://github.com/Aryankpoor/welp", programmingLanguage: "TypeScript", targetProduct: { "@id": "https://welp.co.in/#app" } },
+    { "@type": "SoftwareSourceCode", name: "Welp source code", codeRepository: "https://github.com/Aryankpoor/welp", programmingLanguage: "TypeScript", license: "https://github.com/Aryankpoor/welp/blob/main/LICENSE", targetProduct: { "@id": "https://welp.co.in/#app" } },
   ],
 };
 

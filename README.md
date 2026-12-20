@@ -8,7 +8,7 @@ A focused billing workspace for managing customers, preparing polished invoices,
 
 Welp also offers a public, no-account [one-time invoice tool](https://welp.co.in/quick-invoice). Visitors can prepare one invoice, download a PDF, or email it after verifying their own source email.
 
-[Open Welp](https://welp.co.in) · [Source code](https://github.com/Aryankpoor/welp) · [Help Center](https://welp.co.in/help) · [Policies](https://welp.co.in/legal/terms)
+[Open Welp](https://welp.co.in) · [Source code](https://github.com/Aryankpoor/welp) · [AGPL-3.0 license](LICENSE) · [Help Center](https://welp.co.in/help) · [Policies](https://welp.co.in/legal/terms)
 
 </div>
 
@@ -31,6 +31,7 @@ Welp also offers a public, no-account [one-time invoice tool](https://welp.co.in
 - [Deployment](#deployment)
 - [Known boundaries](#known-boundaries)
 - [Contributing](#contributing)
+- [License](#license)
 
 ## What Welp does
 
@@ -301,6 +302,16 @@ Read the live [Terms](https://welp.co.in/legal/terms), [Privacy Notice](https://
 ## Contributing
 
 Bug reports and pull requests are welcome. Include clear reproduction steps, expected behavior, and actual behavior. Remove customer details, payment proofs, credentials, and other private information from logs or screenshots before sharing them.
+
+## License
+
+Copyright © 2026 Aryan Kapoor and contributors.
+
+Welp's own software is licensed under the **GNU Affero General Public License, version 3 only (AGPL-3.0-only)**. See the full [LICENSE](LICENSE). You may use, study, modify, self-host, and redistribute the software under that license, including for commercial purposes. If you modify the software and let users interact with it over a network, you must offer them the corresponding source under the AGPL, as specified in section 13.
+
+The official hosted service is available at [welp.co.in](https://welp.co.in). The software license does not grant rights to use the Welp name or logo as a trademark or imply endorsement of independent deployments. Third-party software and assets remain subject to their respective licenses and notices.
+
+Contributions are welcome under the same AGPL-3.0-only license; submit only changes you have the right to license.
 
 ## Links
 

@@ -145,7 +145,7 @@ export default function LandingPage() {
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Open source, thoughtfully made</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">A straightforward workspace for the work you do every day.</h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">Welp is free to use and built in the open. Keep your billing workflow organized without adding another complicated system.</p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">Welp is free to use and its source code is licensed under the GNU AGPL v3. Keep your billing workflow organized without adding another complicated system.</p>
           </div>
           <Button asChild variant="secondary" className="w-fit shrink-0 rounded-lg px-5">
             <a href="https://github.com/Aryankpoor/welp" target="_blank" rel="noreferrer">Explore the project <ArrowUpRight className="h-4 w-4" /></a>
@@ -161,6 +161,7 @@ export default function LandingPage() {
             <a href="/legal/privacy" className="transition hover:text-foreground">Privacy</a>
             <a href="/legal/data-retention" className="transition hover:text-foreground">Data retention</a>
             <a href="https://github.com/Aryankpoor/welp" target="_blank" rel="noreferrer" className="transition hover:text-foreground">GitHub</a>
+            <a href="https://github.com/Aryankpoor/welp/blob/main/LICENSE" target="_blank" rel="noreferrer" className="transition hover:text-foreground">AGPL-3.0 license</a>
           </div>
         </div>
         <Analytics />
