@@ -4,12 +4,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserBankInfo, updateInvoiceLogo } from "@/app/db/actions";
 import { getAuthenticatedUser } from "@/lib/require-user";
 import { getR2Bucket, getR2Client, isR2Configured } from "@/lib/r2";
+import { isPaymentProofType } from "@/lib/proof-files";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_SIZE = 3 * 1024 * 1024;
 const imageTypes: Record<string, string> = {
-  "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico",
+  "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp",
 };
 
 export async function GET(request: NextRequest) {
@@ -30,7 +31,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ message: "Request origin is not allowed." }, { status: 403 });
+  if (origin !== request.nextUrl.origin) return NextResponse.json({ message: "Request origin is not allowed." }, { status: 403 });
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > MAX_SIZE + 64 * 1024) return NextResponse.json({ message: "Logo upload is too large." }, { status: 413 });
   const currentUser = await getAuthenticatedUser(request.headers);
   if (!currentUser) return NextResponse.json({ message: "Sign in required." }, { status: 401 });
   if (!isR2Configured()) return NextResponse.json({ message: "Logo storage is not configured." }, { status: 503 });
@@ -41,11 +44,13 @@ export async function POST(request: NextRequest) {
     const bucket = getR2Bucket();
     if (!(file instanceof File)) return NextResponse.json({ message: "Choose an image file to upload." }, { status: 400 });
     const extension = imageTypes[file.type.toLowerCase()];
-    if (!extension || file.size < 1 || file.size > MAX_SIZE) return NextResponse.json({ message: "Choose a PNG, JPEG, WebP, GIF, or ICO logo smaller than 3 MB." }, { status: 400 });
+    if (!extension || file.size < 1 || file.size > MAX_SIZE) return NextResponse.json({ message: "Choose a PNG, JPEG, or WebP logo smaller than 3 MB." }, { status: 400 });
+    const fileBytes = Buffer.from(await file.arrayBuffer());
+    if (!isPaymentProofType(fileBytes.subarray(0, 16), file.type.toLowerCase())) return NextResponse.json({ message: "The uploaded file content does not match its image type." }, { status: 400 });
     const [previous] = await getUserBankInfo(currentUser.id);
     if (!previous) return NextResponse.json({ message: "Save your payment options before adding a logo." }, { status: 400 });
     const objectKey = `invoice-logos/${currentUser.id}/${randomUUID()}.${extension}`;
-    await client.send(new PutObjectCommand({ Bucket: bucket, Key: objectKey, Body: Buffer.from(await file.arrayBuffer()), ContentType: file.type }));
+    await client.send(new PutObjectCommand({ Bucket: bucket, Key: objectKey, Body: fileBytes, ContentType: file.type.toLowerCase() }));
     await updateInvoiceLogo(currentUser.id, objectKey);
     if (previous.invoice_logo_object_key && previous.invoice_logo_object_key !== objectKey) {
       try { await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: previous.invoice_logo_object_key })); }
@@ -60,7 +65,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ message: "Request origin is not allowed." }, { status: 403 });
+  if (origin !== request.nextUrl.origin) return NextResponse.json({ message: "Request origin is not allowed." }, { status: 403 });
   const currentUser = await getAuthenticatedUser(request.headers);
   if (!currentUser) return NextResponse.json({ message: "Sign in required." }, { status: 401 });
   const [bankInfo] = await getUserBankInfo(currentUser.id);

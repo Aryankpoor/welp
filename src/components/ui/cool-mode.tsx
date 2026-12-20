@@ -99,7 +99,14 @@ const applyParticleEffect = (
 
       particle.appendChild(circleSVG);
     } else {
-      particle.innerHTML = `<img src="${particleType}" width="${size}" height="${size}" style="border-radius: 50%">`;
+      const image = document.createElement("img");
+      image.width = size;
+      image.height = size;
+      image.alt = "";
+      image.draggable = false;
+      image.style.borderRadius = "50%";
+      image.src = particleType;
+      particle.appendChild(image);
     }
 
     particle.style.position = "absolute";

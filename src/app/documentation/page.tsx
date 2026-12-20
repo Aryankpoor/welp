@@ -1,13 +1,11 @@
-import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, BookOpen } from "lucide-react"
-
-export const metadata: Metadata = { title: "Invoice Generator Documentation", description: "Learn how to create, send and manage invoices with Welp.", alternates: { canonical: "/documentation" } }
 
 const pages = [
   ["getting-started", "Getting started", "The workspace, navigation, and the first-time walkthrough."],
   ["customers", "Customers", "Add, reuse, and manage the people or organizations you bill."],
   ["invoices", "Creating and sending invoices", "Build line items, review the invoice, download it, or email it."],
+  ["quick-invoice", "One-time invoices without an account", "Create a single invoice, download a PDF, or email it without a workspace."],
   ["payments", "Payment options and UPI", "Set payment details, country eligibility, and manual UPI instructions."],
   ["proof-and-status", "Payment proof and invoice status", "Customer uploads, creator verification, full and partial payment recording."],
   ["logo-and-settings", "Logo and account settings", "Customize invoice branding and manage profile preferences."],

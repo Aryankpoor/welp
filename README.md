@@ -6,6 +6,8 @@
 
 A focused billing workspace for managing customers, preparing polished invoices, sending them by email, and keeping track of payment follow-up.
 
+Welp also offers a public, no-account [one-time invoice tool](https://welp.co.in/quick-invoice). Visitors can prepare one invoice, download a PDF, or email it after verifying their own source email.
+
 [Open Welp](https://welp.co.in) · [Source code](https://github.com/Aryankpoor/welp) · [Help Center](https://welp.co.in/help) · [Policies](https://welp.co.in/legal/terms)
 
 </div>
@@ -16,6 +18,7 @@ A focused billing workspace for managing customers, preparing polished invoices,
 
 - [What Welp does](#what-welp-does)
 - [Product guide](#product-guide)
+- [One-time invoice without an account](#one-time-invoice-without-an-account)
 - [Invoice and payment lifecycle](#invoice-and-payment-lifecycle)
 - [Privacy and account controls](#privacy-and-account-controls)
 - [Security and abuse controls](#security-and-abuse-controls)
@@ -42,6 +45,8 @@ Welp can include payment instructions with an invoice. For eligible creators in 
 Create an account with your name, selected country, email, and password. Email verification is required. Once signed in, the fixed sidebar leads to the home page, invoice creation, invoice history, customers, settings, Help Center, documentation, and policy pages. The first-time walkthrough can be skipped and replayed from the Help Center.
 
 The public landing page, legal pages, and documentation are separate from the private workspace. Account and workspace API requests require a valid Better Auth session.
+
+Google sign-in is available when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured. Google-verified addresses skip Welp's separate email OTP; new accounts still select a country and accept the current Terms. See [Google sign-in setup](#google-sign-in-setup).
 
 ### Customers
 
@@ -83,6 +88,19 @@ Customer-reported payment is not the same as a verified payment. The invoice cre
 On an invoice view, the creator can record the invoice as paid in full or enter a partial amount received. A partial amount must be greater than zero and less than the invoice total; decimals are supported. Invoice history displays partial amounts with the saved currency. If a payment is reversed or recorded incorrectly, the creator can mark the invoice unpaid again and update the record.
 
 Due dates are optional. An unpaid invoice past its due date is shown as overdue in history. The date does not disable the payment page or prevent a late payment.
+
+## One-time invoice without an account
+
+The homepage links to **Create a one-time invoice** at `/quick-invoice`. This flow is for someone who needs one invoice without opening a Welp workspace:
+
+1. Enter the sender name and source email. Welp sends a short-lived code to that address and requires verification before delivery.
+2. Enter customer name and email, optional billing address, invoice title, currency, optional due date, and up to 20 named items with unit prices and whole-number quantities.
+3. Preview the invoice in the browser. **Download PDF** opens the browser print dialog, where the visitor can save it. The invoice is not added to account history.
+4. To email it, confirm that the recipient is authorized to receive the invoice and send it to the chosen customer email. The recipient sees the sender name and verified source address; replies go to that address. Welp sends through its verified Resend sender.
+
+Guest invoices are not inserted into the account, customer, or invoice tables and do not appear in invoice history. Guest mode has no saved customer management, saved bank/payment information, UPI settings, customer payment page, proof upload, payment tracking, or reusable invoice history. The visitor must save their own PDF if they need a copy later.
+
+The guest endpoints validate and bound fields server-side, reject cross-origin requests, require source-email verification, and apply request limits. The existing limiter stores HMAC-derived bucket identifiers rather than raw IP addresses; these security identifiers are eligible for cleanup after 24 hours. Welp does not store guest invoice fields in its application database. The service processes customer and invoice information temporarily to render or send the document. Resend processes and retains email content and delivery metadata under its own policies; hosting providers may also retain operational metadata or logs. Welp cannot promise every transient provider-side copy is absent. Do not use guest mode to send unsolicited invoices or harass people.
 
 ### Custom invoice logo
 
@@ -138,7 +156,7 @@ For additional blocking against abusive bots, configure the hosting provider's f
 | --- | --- |
 | Web framework and server routes | Next.js 14 App Router |
 | UI | React 18, TypeScript, Tailwind CSS, Radix UI |
-| Authentication | Better Auth with email/password and email OTP verification |
+| Authentication | Better Auth with email/password, email OTP verification, and optional Google OAuth |
 | Database | Neon serverless PostgreSQL |
 | Data access | Drizzle ORM and Drizzle Kit |
 | Email | Resend and React Email templates |
@@ -239,6 +257,8 @@ npm start
 | `BETTER_AUTH_SECRET` | Yes | Private signing/encryption secret for Better Auth and HMAC request buckets. Use a long random value. |
 | `BETTER_AUTH_URL` | Yes | Canonical deployed origin used by Better Auth. Use the exact protocol and hostname. |
 | `BETTER_AUTH_TRUSTED_ORIGINS` | Recommended for multiple hosts | Comma-separated additional browser origins permitted by Better Auth. |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth web client ID. Enables Google buttons when paired with the client secret. |
+| `GOOGLE_CLIENT_SECRET` | Optional | Server-only Google OAuth client secret. Enables Google buttons when paired with the client ID. |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Public app base URL used by scheduled email links and client configuration. |
 | `WELP_APP_URL` | Recommended | Canonical URL used in invoice email payment links. |
 | `RESEND_API_KEY` | Yes for email features | Resend server-side key for verification, invoice delivery, and support email. |
@@ -250,6 +270,16 @@ npm start
 | `R2_SECRET_ACCESS_KEY` | Yes for private files | Matching private S3-compatible secret. |
 
 Use real values only in local environment files and deployment secret settings. Do not add secrets to `NEXT_PUBLIC_*` variables, screenshots, logs, or commits. `.env.example` contains placeholders, not working credentials.
+
+### Google sign-in setup
+
+Create a Web application OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) and add these authorized redirect URIs for the origins you use:
+
+- `http://localhost:3000/api/auth/callback/google` for local development
+- `https://welp.co.in/api/auth/callback/google` for Vercel
+- `https://welp-invoice.netlify.app/api/auth/callback/google` for Netlify
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` locally and in each host, then redeploy. The buttons appear only when both are set. Google returns the verified email used for authentication, so Google sign-in does not run Welp's separate email OTP. New Google signups still require selected country and current Terms acceptance. Google uses standard identity profile scopes; it does not request Drive or other Google data. OAuth tokens are encrypted in Better Auth's existing account table using `BETTER_AUTH_SECRET`. No schema migration is required. For configuration, see the [Better Auth Google provider guide](https://better-auth.com/docs/authentication/google).
 
 ## Database workflow
 

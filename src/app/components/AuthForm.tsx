@@ -9,10 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SIGNUP_NATIONALITIES, TERMS_VERSION } from "@/lib/signup-policy";
 
-const TERMS_VERSION = "2026-12-13-v2";
-
-export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+export default function AuthForm({ mode, googleAuthEnabled = false }: { mode: "sign-in" | "sign-up"; googleAuthEnabled?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [nationality, setNationality] = useState("");
@@ -25,6 +24,20 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [verificationStep, setVerificationStep] = useState(false);
   const isSignUp = mode === "sign-up";
+
+  async function continueWithGoogle() {
+    if (isSignUp && !nationality) { setError("Choose your nationality before continuing with Google."); return; }
+    if (isSignUp && !acceptedPolicies) { setError("Please agree to the Terms of Service and acknowledge the Privacy Notice to create an account."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google", requestSignUp: isSignUp, callbackURL: "/home",
+        ...(isSignUp ? { additionalData: { nationality: nationality.trim(), termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION } } : {}),
+      });
+      if (result.error) setError(result.error.message || "Google sign-in could not be started. Please try again.");
+    } catch { setError("Google sign-in could not be started. Please try again."); }
+    finally { setBusy(false); }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -144,7 +157,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         <form onSubmit={submit} className="mt-7 space-y-5">
           {isSignUp && !verificationStep && <>
             <div className="space-y-2"><Label htmlFor="name">Name</Label><Input id="name" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
-            <div className="space-y-2"><Label htmlFor="nationality">Nationality</Label><Select value={nationality} onValueChange={setNationality} required><SelectTrigger id="nationality" className="h-11 rounded-xl bg-background"><SelectValue placeholder="Select your nationality" /></SelectTrigger><SelectContent><SelectItem key="India" value="India">India</SelectItem><SelectItem key="United States" value="United States">United States</SelectItem><SelectItem key="Canada" value="Canada">Canada</SelectItem><SelectItem key="United Kingdom" value="United Kingdom">United Kingdom</SelectItem><SelectItem key="Australia" value="Australia">Australia</SelectItem><SelectItem key="New Zealand" value="New Zealand">New Zealand</SelectItem><SelectItem key="Singapore" value="Singapore">Singapore</SelectItem><SelectItem key="United Arab Emirates" value="United Arab Emirates">United Arab Emirates</SelectItem><SelectItem key="Japan" value="Japan">Japan</SelectItem><SelectItem key="Germany" value="Germany">Germany</SelectItem><SelectItem key="France" value="France">France</SelectItem><SelectItem key="Italy" value="Italy">Italy</SelectItem><SelectItem key="Spain" value="Spain">Spain</SelectItem><SelectItem key="Netherlands" value="Netherlands">Netherlands</SelectItem><SelectItem key="Ireland" value="Ireland">Ireland</SelectItem><SelectItem key="Switzerland" value="Switzerland">Switzerland</SelectItem><SelectItem key="Sweden" value="Sweden">Sweden</SelectItem><SelectItem key="Norway" value="Norway">Norway</SelectItem><SelectItem key="Denmark" value="Denmark">Denmark</SelectItem><SelectItem key="Finland" value="Finland">Finland</SelectItem><SelectItem key="Poland" value="Poland">Poland</SelectItem><SelectItem key="Portugal" value="Portugal">Portugal</SelectItem><SelectItem key="Brazil" value="Brazil">Brazil</SelectItem><SelectItem key="Mexico" value="Mexico">Mexico</SelectItem><SelectItem key="South Africa" value="South Africa">South Africa</SelectItem><SelectItem key="Nigeria" value="Nigeria">Nigeria</SelectItem><SelectItem key="Kenya" value="Kenya">Kenya</SelectItem><SelectItem key="Indonesia" value="Indonesia">Indonesia</SelectItem><SelectItem key="Malaysia" value="Malaysia">Malaysia</SelectItem><SelectItem key="Thailand" value="Thailand">Thailand</SelectItem><SelectItem key="Philippines" value="Philippines">Philippines</SelectItem><SelectItem key="Bangladesh" value="Bangladesh">Bangladesh</SelectItem><SelectItem key="Nepal" value="Nepal">Nepal</SelectItem><SelectItem key="Sri Lanka" value="Sri Lanka">Sri Lanka</SelectItem><SelectItem key="Pakistan" value="Pakistan">Pakistan</SelectItem><SelectItem key="Turkey" value="Turkey">Turkey</SelectItem></SelectContent></Select><p className="text-xs text-muted-foreground">Select the country that best represents your nationality.</p></div>
+            <div className="space-y-2"><Label htmlFor="nationality">Nationality</Label><Select value={nationality} onValueChange={setNationality} required><SelectTrigger id="nationality" className="h-11 rounded-xl bg-background"><SelectValue placeholder="Select your nationality" /></SelectTrigger><SelectContent>{SIGNUP_NATIONALITIES.map((country) => <SelectItem key={country} value={country}>{country}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">Select the country that best represents your nationality.</p></div>
           </>}
           {!verificationStep && <>
             <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="h-11 rounded-xl bg-background" /></div>
@@ -156,6 +169,11 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
           <Button className="h-11 w-full rounded-xl" type="submit" disabled={busy}>{busy ? "Please wait…" : verificationStep ? "Verify and continue" : isSignUp ? "Create account" : "Sign in"}<ArrowRight className="h-4 w-4" /></Button>
         </form>
+        {googleAuthEnabled && !verificationStep && <>
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or</span><span className="h-px flex-1 bg-border" /></div>
+          <Button type="button" variant="outline" className="h-11 w-full rounded-xl" onClick={continueWithGoogle} disabled={busy}><GoogleMark />{busy ? "Connecting to Google…" : isSignUp ? "Continue with Google" : "Sign in with Google"}</Button>
+          {isSignUp && <p className="mt-2 text-center text-xs text-muted-foreground">Google verifies your email, so no Welp verification code is needed.</p>}
+        </>}
         {verificationStep ? (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
             <button type="button" onClick={resendCode} disabled={busy} className="font-semibold text-primary hover:underline disabled:opacity-50">Resend code</button>
@@ -171,4 +189,13 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       </section>
     </main>
   );
+}
+
+function GoogleMark() {
+  return <svg aria-hidden="true" viewBox="0 0 48 48" className="mr-2 h-4 w-4 shrink-0">
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.39-4.55H24v9.02h12.91c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.39 38.04 46.98 31.91 46.98 24.55Z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.88 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
+    <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z" />
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
+  </svg>
 }

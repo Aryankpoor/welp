@@ -1,10 +1,12 @@
 import { betterAuth } from "better-auth";
+import { APIError, getOAuthState } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { emailOTP } from "better-auth/plugins";
 import { Resend } from "resend";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "@/app/db";
 import * as schema from "@/app/db/schema";
+import { isSupportedSignupNationality, TERMS_VERSION } from "@/lib/signup-policy";
 
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret) {
@@ -24,6 +26,14 @@ const trustedOrigins = [appUrl].concat(configuredTrustedOrigins).filter(
 );
 
 const resend = new Resend(process.env.RESEND_API_KEY || "");
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+type GoogleSignupState = {
+  nationality?: unknown;
+  termsAcceptedAt?: unknown;
+  termsVersion?: unknown;
+};
 
 export const auth = betterAuth({
   appName: "Welp",
@@ -38,14 +48,29 @@ export const auth = betterAuth({
       verification: schema.verification,
     },
   }),
+  account: {
+    encryptOAuthTokens: true,
+    accountLinking: { enabled: true, requireLocalEmailVerified: true },
+  },
   user: {
     additionalFields: {
-      nationality: { type: "string", required: true, input: true },
-      termsAcceptedAt: { type: "date", required: true, input: true },
-      termsVersion: { type: "string", required: true, input: true },
+      nationality: { type: "string", required: false, input: true },
+      termsAcceptedAt: { type: "date", required: false, input: true },
+      termsVersion: { type: "string", required: false, input: true },
       hasCompletedGuide: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
+  ...(googleClientId && googleClientSecret ? {
+    socialProviders: {
+      google: {
+        clientId: googleClientId,
+        clientSecret: googleClientSecret,
+        disableImplicitSignUp: true,
+        requireEmailVerification: true,
+        prompt: "select_account" as const,
+      },
+    },
+  } : {}),
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
@@ -56,9 +81,29 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        async after(createdUser) {
+        async before(createdUser, ctx) {
+          let nationality: unknown = createdUser.nationality;
+          let termsAcceptedAt: unknown = createdUser.termsAcceptedAt;
+          let termsVersion: unknown = createdUser.termsVersion;
+          if (ctx.path === "/callback/:id") {
+            const state = await getOAuthState<GoogleSignupState>();
+            nationality = state?.nationality;
+            termsAcceptedAt = state?.termsAcceptedAt;
+            termsVersion = state?.termsVersion;
+          }
+
+          const acceptedAt = termsAcceptedAt instanceof Date
+            ? termsAcceptedAt
+            : typeof termsAcceptedAt === "string" ? new Date(termsAcceptedAt) : null;
+          if (!isSupportedSignupNationality(nationality) || !(acceptedAt instanceof Date) || !Number.isFinite(acceptedAt.getTime()) || acceptedAt.getTime() > Date.now() + 60_000 || termsVersion !== TERMS_VERSION) {
+            throw new APIError("BAD_REQUEST", { message: "Choose a country and accept the current Terms before creating your account." });
+          }
+          return { data: { nationality: nationality.trim(), termsAcceptedAt: acceptedAt, termsVersion: TERMS_VERSION } };
+        },
+        async after(createdUser, ctx) {
           // Only send signup verification after a genuinely new user row is created.
           await db.update(schema.user).set({ hasCompletedGuide: false }).where(eq(schema.user.id, createdUser.id));
+          if (ctx.path === "/callback/:id") return;
           await auth.api.sendVerificationOTP({
             body: { email: createdUser.email, type: "email-verification" },
           });

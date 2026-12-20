@@ -41,23 +41,24 @@ export default function LandingPage() {
               A calmer way to invoice
             </div>
             <h1 className="text-balance text-5xl font-semibold leading-[1.06] tracking-[-0.055em] text-foreground sm:text-6xl lg:text-[4.5rem]">
-              Free invoice generator <span className="text-primary">for everyone.</span>
+              Your work deserves a <span className="text-primary">better way</span> to get paid.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-muted-foreground">
-              Create professional invoices, save PDF copies, email customers and track payments in one free invoicing workspace. A free account is required.
+              Create polished invoices, keep customer details organized, and send everything from one simple workspace. Need one invoice? Use the free one-time tool without creating an account.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="h-12 rounded-lg px-6 text-sm">
                 <Link href={workspaceHref}>{isPending ? "Loading workspace…" : session ? "Go to your workspace" : "Create your workspace"} <ArrowRight className="ml-1 h-4 w-4" /></Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-12 rounded-lg border-border bg-transparent px-6 text-sm">
-                <a href="#features">See what you can do</a>
+                <Link href="/quick-invoice">Create a one-time invoice <ArrowRight className="ml-1 h-4 w-4" /></Link>
               </Button>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-accent" />Free to use</span>
+              <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-accent" />Free and open source</span>
               <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-accent" />Your data, your workspace</span>
             </div>
+            <p className="mt-4 max-w-xl text-xs leading-5 text-muted-foreground">Guest invoices are not saved. Without an account, you won’t have saved customers or payment details, UPI, or a built-in payment page link in the email.</p>
           </div>
 
           <div className="relative mx-auto w-full max-w-[590px]">
@@ -120,14 +121,14 @@ export default function LandingPage() {
           <div>
             <p className="page-eyebrow">Simple by design</p>
             <h2 className="text-balance text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl">From details to done in a few clear steps.</h2>
-            <p className="mt-4 text-base leading-7 text-muted-foreground">Set up your workspace once. After that, creating an invoice is just the details that change.</p>
+            <p className="mt-4 text-base leading-7 text-muted-foreground">Set up your workspace once for saved customers and invoice history, or use the one-time invoice tool when you only need to send a single invoice.</p>
             <Button asChild className="mt-7 rounded-full px-5"><Link href={workspaceHref}>{session ? "Go to your workspace" : "Create your workspace"} <ArrowRight className="h-4 w-4" /></Link></Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              ["01", "Add your details", "Set up your business and billing information."],
-              ["02", "Choose a customer", "Keep client details ready for the next invoice."],
-              ["03", "Preview and send", "Check the finished invoice, then download or email it."],
+              ["01", "Choose your path", "Use a workspace for saved records, or create one invoice without an account."],
+              ["02", "Add the details", "Enter your customer and the work you are billing for."],
+              ["03", "Preview and send", "Download a PDF or send the invoice to a verified source email."],
             ].map(([number, title, text]) => (
               <div key={number} className="rounded-xl border border-border bg-card p-5 sm:p-6">
                 <span className="text-xs font-bold tracking-[0.14em] text-primary">{number}</span>
@@ -142,7 +143,7 @@ export default function LandingPage() {
       <section id="about" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-16 sm:px-8 lg:py-20">
         <div className="flex flex-col gap-6 rounded-xl border border-border bg-card px-7 py-9 text-foreground sm:px-10 sm:py-11 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Public source code, thoughtfully made</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Open source, thoughtfully made</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">A straightforward workspace for the work you do every day.</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">Welp is free to use and built in the open. Keep your billing workflow organized without adding another complicated system.</p>
           </div>
@@ -156,7 +157,6 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p><span className="font-semibold text-foreground">welp.</span> A calmer way to invoice.</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href="/documentation" className="transition hover:text-foreground">Documentation</Link>
             <a href="/legal/terms" className="transition hover:text-foreground">Terms</a>
             <a href="/legal/privacy" className="transition hover:text-foreground">Privacy</a>
             <a href="/legal/data-retention" className="transition hover:text-foreground">Data retention</a>
