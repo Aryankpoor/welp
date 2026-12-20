@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -58,6 +59,12 @@ const documents = {
     ],
   },
 } as const;
+
+export function generateMetadata({ params }: { params: { document: string } }): Metadata {
+  if (!Object.prototype.hasOwnProperty.call(documents, params.document)) return { title: "Document not found", robots: { index: false } };
+  const page = documents[params.document as keyof typeof documents];
+  return { title: page.title, description: page.intro, alternates: { canonical: `/legal/${params.document}` } };
+}
 
 export function generateStaticParams() {
   return Object.keys(documents).map((document) => ({ document }));
