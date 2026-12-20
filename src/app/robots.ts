@@ -24,5 +24,6 @@ export default function robots(): MetadataRoute.Robots {
         "/auth/",
       ],
     },
+    sitemap: "https://welp.co.in/sitemap.xml",
   };
 }

@@ -6,7 +6,8 @@ import { WorkspaceMenuProvider } from "@/app/components/WorkspaceMenuContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Welp — Invoicing made simple",
+  metadataBase: new URL("https://welp.co.in"),
+  title: { default: "Welp — Free Invoicing Software", template: "%s | Welp" },
   description: "Manage customers and create invoices with Welp.",
 };
 

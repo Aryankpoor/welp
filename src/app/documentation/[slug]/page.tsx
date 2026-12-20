@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
@@ -48,6 +49,12 @@ const guides: Record<string, { title: string; intro: string; sections: { heading
     { heading: "Start or replay", paragraphs: ["Select Replay walkthrough in Help Center to open the guide again. The example invoice stays in the browser and is not stored or sent."] },
     { heading: "Use the real workflow", bullets: ["Add the customer under Customers.", "Create an invoice with line items and an optional due date.", "Review, download, or email the invoice.", "Check incoming funds independently and record a full or partial amount on the invoice."] },
   ] },
+}
+
+export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+  const guide = guides[params.slug]
+  if (!guide) return { title: "Guide not found", robots: { index: false } }
+  return { title: guide.title, description: guide.intro, alternates: { canonical: `/documentation/${params.slug}` } }
 }
 
 export function generateStaticParams() { return Object.keys(guides).map((slug) => ({ slug })) }

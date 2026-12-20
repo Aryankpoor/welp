@@ -1,5 +1,8 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, BookOpen } from "lucide-react"
+
+export const metadata: Metadata = { title: "Invoice Generator Documentation", description: "Learn how to create, send and manage invoices with Welp.", alternates: { canonical: "/documentation" } }
 
 const pages = [
   ["getting-started", "Getting started", "The workspace, navigation, and the first-time walkthrough."],
