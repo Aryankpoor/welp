@@ -94,7 +94,7 @@ export default function QuickInvoicePage() {
         <Button type="button" variant={codeSent ? "outline" : "default"} onClick={() => void (codeSent ? confirmSender() : verifySender())} disabled={busy || (codeSent && code.length !== 6)}>{busy ? "Please wait…" : codeSent ? "Verify email" : "Verify source email"}</Button>
         {codeSent && <Button type="button" variant="ghost" onClick={() => void verifySender()} disabled={busy}>Send a new code</Button>}
       </div>}
-      {verifiedEmail === senderEmail.trim().toLowerCase() && <p className="mt-4 border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-400">Source email verified</p>}
+      {senderEmail.trim() && verifiedEmail === senderEmail.trim().toLowerCase() && <p className="mt-4 border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-400">Source email verified</p>}
 
       <div className="mt-8 border-t border-border pt-7"><p className="page-eyebrow">Customer</p><div className="mt-4 grid gap-5 sm:grid-cols-2">
         <div className="space-y-2"><Label htmlFor="guest-recipient-name">Customer name</Label><Input id="guest-recipient-name" maxLength={120} value={recipientName} onChange={(event) => setRecipientName(event.target.value)} required /></div>
