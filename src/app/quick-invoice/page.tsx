@@ -82,7 +82,7 @@ export default function QuickInvoicePage() {
 
   return <main className="workspace-page max-w-5xl">
     <div className="guest-no-print mb-7"><a href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Back to Welp</a></div>
-    <header className="guest-no-print mb-8"><p className="page-eyebrow">Free · No account needed</p><h1 className="page-title">Make a one-time invoice</h1><p className="page-description max-w-3xl">Fill in the details, preview the invoice, save it as a PDF, or email it to your customer. Welp does not keep a copy in invoice history.</p></header>
+    <header className="guest-no-print mb-8"><p className="page-eyebrow">Free · No account needed</p><h1 className="page-title">Free invoice generator — no sign-up</h1><p className="page-description max-w-3xl">Create a one-time invoice online without an account. Preview it, save it as a PDF, or email it to your customer after verifying your sender email. Welp does not save guest invoices in account history.</p></header>
 
     <section className="guest-no-print surface-panel p-5 sm:p-8">
       <div className="grid gap-5 sm:grid-cols-2">
@@ -127,5 +127,27 @@ export default function QuickInvoicePage() {
       </div>
     </section>}
     <p className="guest-no-print mt-7 text-xs leading-5 text-muted-foreground">Guest invoice data is used to render or email this one-time document and is not added to an account or invoice history. Welp stores short-lived, one-way rate-limit identifiers to reduce abuse. Email providers may process and retain message data under their own terms. See the <a className="underline underline-offset-4" href="/legal/privacy">Privacy Notice</a> and <a className="underline underline-offset-4" href="/legal/terms">Terms</a>.</p>
+    <section className="guest-no-print mt-10 border-t border-border pt-8" aria-labelledby="guest-faq-heading">
+      <h2 id="guest-faq-heading" className="text-xl font-semibold tracking-tight">Frequently asked questions</h2>
+      <div className="mt-5 divide-y divide-border rounded-lg border border-border bg-card px-5">
+        {[
+          ["Can I create an invoice without signing up?", "Yes. Enter your sender details, customer details and line items in the form above. No Welp account is required for a one-time invoice."],
+          ["How do I download an invoice as a PDF?", "Complete the invoice details and select Preview invoice. Then select Download PDF and choose Save as PDF in your browser’s print dialog."],
+          ["Can I email the invoice to my customer for free?", "Yes. Verify your sender email, preview the invoice, confirm that you are authorized to contact the recipient and select Send to customer. Sending is rate limited to prevent misuse."],
+          ["Do I need to verify my email?", "Email verification is required before sending an invoice through Welp, not for previewing or saving a PDF. You still need to enter the sender and customer email fields."],
+          ["Are guest invoices saved?", "Guest invoices are not saved to Welp’s account, customer or invoice history. Download your own copy for your records. Email providers may retain message content and delivery metadata under their policies."],
+        ].map(([question, answer]) => (
+          <div key={question} className="py-4">
+            <h3 className="font-medium text-foreground">{question}</h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{answer}</p>
+          </div>
+        ))}
+        <div className="py-4">
+          <h3 className="font-medium text-foreground">Is Welp open source?</h3>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">Yes. Welp’s source code is available on <a className="underline underline-offset-4" href="https://github.com/Aryankpoor/welp">GitHub</a> under the <a className="underline underline-offset-4" href="https://github.com/Aryankpoor/welp/blob/main/LICENSE">AGPL-3.0 license</a>.</p>
+        </div>
+      </div>
+      <p className="mt-5 text-sm leading-6 text-muted-foreground">Need reusable customer records, saved invoice history or payment tracking? <a className="underline underline-offset-4" href="/">Explore Welp’s free invoicing workspace</a>.</p>
+    </section>
   </main>;
 }

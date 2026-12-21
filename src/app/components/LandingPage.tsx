@@ -41,24 +41,24 @@ export default function LandingPage() {
               A calmer way to invoice
             </div>
             <h1 className="text-balance text-5xl font-semibold leading-[1.06] tracking-[-0.055em] text-foreground sm:text-6xl lg:text-[4.5rem]">
-              Your work deserves a <span className="text-primary">better way</span> to get paid.
+              Free <span className="text-primary">invoice generator</span> for everyone.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-muted-foreground">
-              Create polished invoices, keep customer details organized, and send everything from one simple workspace. Need one invoice? Use the free one-time tool without creating an account.
+              Create professional invoices, save them as PDFs and email your customers without creating an account. Need saved customers and payment tracking? Create your free invoicing workspace.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="h-12 rounded-lg px-6 text-sm">
                 <Link href={workspaceHref}>{isPending ? "Loading workspace…" : session ? "Go to your workspace" : "Create your workspace"} <ArrowRight className="ml-1 h-4 w-4" /></Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-12 rounded-lg border-border bg-transparent px-6 text-sm">
-                <Link href="/quick-invoice">Create a one-time invoice <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                <Link href="/quick-invoice">Create an invoice — no sign-up <ArrowRight className="ml-1 h-4 w-4" /></Link>
               </Button>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
               <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-accent" />Free and open source</span>
               <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-accent" />Your data, your workspace</span>
             </div>
-            <p className="mt-4 max-w-xl text-xs leading-5 text-muted-foreground">Guest invoices are not saved. Without an account, you won’t have saved customers or payment details, UPI, or a built-in payment page link in the email.</p>
+            <p className="mt-4 max-w-xl text-xs leading-5 text-muted-foreground">Verify your sender email before sending. Guest invoices are not saved in Welp history and do not include saved customers, payment details, UPI or a payment page.</p>
           </div>
 
           <div className="relative mx-auto w-full max-w-[590px]">
@@ -128,7 +128,7 @@ export default function LandingPage() {
             {[
               ["01", "Choose your path", "Use a workspace for saved records, or create one invoice without an account."],
               ["02", "Add the details", "Enter your customer and the work you are billing for."],
-              ["03", "Preview and send", "Download a PDF or send the invoice to a verified source email."],
+              ["03", "Preview and send", "Save a PDF or email your customer after verifying your sender address."],
             ].map(([number, title, text]) => (
               <div key={number} className="rounded-xl border border-border bg-card p-5 sm:p-6">
                 <span className="text-xs font-bold tracking-[0.14em] text-primary">{number}</span>
@@ -144,7 +144,7 @@ export default function LandingPage() {
         <div className="flex flex-col gap-6 rounded-xl border border-border bg-card px-7 py-9 text-foreground sm:px-10 sm:py-11 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Open source, thoughtfully made</p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">A straightforward workspace for the work you do every day.</h2>
+            <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">An open-source invoice generator, built for everyone.</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">Welp is free to use and its source code is licensed under the GNU AGPL v3. Keep your billing workflow organized without adding another complicated system.</p>
           </div>
           <Button asChild variant="secondary" className="w-fit shrink-0 rounded-lg px-5">
