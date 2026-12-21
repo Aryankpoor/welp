@@ -121,7 +121,7 @@ export default function LandingPage() {
           <div>
             <p className="page-eyebrow">Simple by design</p>
             <h2 className="text-balance text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl">From details to done in a few clear steps.</h2>
-            <p className="mt-4 text-base leading-7 text-muted-foreground">Set up your workspace once for saved customers and invoice history, or use the one-time invoice tool when you only need to send a single invoice.</p>
+            <p className="mt-4 text-base leading-7 text-muted-foreground">Set up your workspace once for saved customers and invoice history, or use the one-time invoice tool when you only need to send a single invoice. New to invoicing? Learn <Link href="/guides/how-to-create-an-invoice" className="font-medium underline underline-offset-4">how to create an invoice</Link>.</p>
             <Button asChild className="mt-7 rounded-full px-5"><Link href={workspaceHref}>{session ? "Go to your workspace" : "Create your workspace"} <ArrowRight className="h-4 w-4" /></Link></Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
