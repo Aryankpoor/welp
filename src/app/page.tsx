@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import LandingPage from "./components/LandingPage";
 
-const description = "Create professional invoices, save PDFs, email customers and track payments for free with Welp. A free online invoice generator for everyone.";
+const description = "Create, download and email invoices for free without an account, or manage customers and track payments in Welp's open-source invoicing workspace.";
 
 export const metadata: Metadata = {
-  title: "Free Invoice Generator for Everyone",
+  title: "Free & Open Source Invoice Generator",
   description,
   alternates: { canonical: "/" },
-  openGraph: { title: "Welp — Free Invoice Generator for Everyone", description, url: "/", siteName: "Welp", type: "website" },
-  twitter: { card: "summary", title: "Welp — Free Invoice Generator", description },
+  openGraph: { title: "Welp — Free & Open Source Invoice Generator", description, url: "/", siteName: "Welp", type: "website" },
+  twitter: { card: "summary", title: "Welp — Free & Open Source Invoice Generator", description },
 };
 
 const structuredData = {
