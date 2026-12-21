@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
@@ -19,8 +20,8 @@ const guides: Record<string, { title: string; intro: string; sections: { heading
     { heading: "Currency and logo", paragraphs: ["The invoice stores the currency selected when it was created, so later settings changes do not rewrite old totals. A saved custom logo appears in the invoice header. Verify the recipient, currency, payment details, and total before sending."] },
   ] },
   "quick-invoice": { title: "One-time invoices without an account", intro: "The guest invoice tool lets you prepare one invoice without creating a Welp account or saving a customer record.", sections: [
-    { heading: "Create and download", bullets: ["Open Create a one-time invoice from the homepage.", "Enter your name and source email, the customer name and email, a title, currency, and line items.", "Verify the source email with the code sent to that address. This confirms that you can receive replies there.", "Preview the invoice and choose Download PDF. The document is prepared in the browser and is not added to invoice history."] },
-    { heading: "Email the invoice", paragraphs: ["Select the authorization checkbox and send the invoice to the customer email you entered. The email shows your name and verified source email, and replies go to that address. Guest emails have no saved customer relationship, payment proof page, UPI instructions, stored bank details, or invoice history."] },
+    { heading: "Create and download", bullets: ["Select the no-sign-up invoice option on the homepage.", "Enter your name and source email, the customer name and email, a title, currency, and line items.", "Preview the invoice and choose Download PDF, then save a PDF using the browser’s print dialog. Email verification is not required to preview or download, and guest invoices are not added to account history."] },
+    { heading: "Email the invoice", paragraphs: ["Verify your source email using the code sent to that address. Preview the invoice, select the authorization checkbox and send the invoice to the customer email you entered. The email shows your name and verified source email, and replies go to that address. Guest emails have no saved customer relationship, payment proof page, UPI instructions, stored bank details, or invoice history."] },
     { heading: "Data and limits", paragraphs: ["Welp does not store guest invoice fields in its application database or account history. The details are processed temporarily to render the document and to deliver the email. Resend and infrastructure providers may process message data or operational logs under their own terms. Welp keeps short-lived one-way rate-limit identifiers to help reduce spam. Sending is limited per network address, and the sender email must be verified. Do not send unsolicited invoices."] },
   ] },
   payments: { title: "Payment options and UPI", intro: "Welp records invoice details and customer reports, but does not receive, settle, or independently verify payments.", sections: [
@@ -57,8 +58,22 @@ const guides: Record<string, { title: string; intro: string; sections: { heading
 
 export function generateStaticParams() { return Object.keys(guides).map((slug) => ({ slug })) }
 
+export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+  const guide = guides[params.slug]
+  if (!guide) notFound()
+  const title = guide.title
+  const description = guide.intro
+  const canonical = "/documentation/" + params.slug
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: { title: title + " | Welp", description, url: canonical, siteName: "Welp", type: "website" },
+  }
+}
+
 export default function DocumentationPage({ params }: { params: { slug: string } }) {
   const guide = guides[params.slug]
   if (!guide) notFound()
-  return <main className="workspace-page"><Link href="/documentation" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All documentation</Link><header className="mb-8"><p className="page-eyebrow">Welp documentation</p><h1 className="page-title">{guide.title}</h1><p className="page-description">{guide.intro}</p></header><article className="surface-panel divide-y px-6 sm:px-8">{guide.sections.map((section) => <section key={section.heading} className="py-6 first:pt-7 last:pb-7"><h2 className="text-lg font-semibold">{section.heading}</h2>{section.paragraphs?.map((paragraph) => <p key={paragraph} className="mt-3 text-sm leading-7 text-muted-foreground">{paragraph}</p>)}{section.bullets && <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-muted-foreground">{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul>}</section>)}</article><div className="mt-6 flex flex-wrap gap-4 text-sm"><Link href="/help" className="underline underline-offset-4">Visit Help Center</Link><Link href="/documentation/walkthrough" className="underline underline-offset-4">Open walkthrough guide</Link></div></main>
+  return <main className="workspace-page"><Link href="/documentation" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All documentation</Link><header className="mb-8"><p className="page-eyebrow">Welp documentation</p><h1 className="page-title">{guide.title}</h1><p className="page-description">{guide.intro}</p></header><article className="surface-panel divide-y px-6 sm:px-8">{guide.sections.map((section) => <section key={section.heading} className="py-6 first:pt-7 last:pb-7"><h2 className="text-lg font-semibold">{section.heading}</h2>{section.paragraphs?.map((paragraph) => <p key={paragraph} className="mt-3 text-sm leading-7 text-muted-foreground">{paragraph}</p>)}{section.bullets && <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-muted-foreground">{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul>}</section>)}</article><div className="mt-6 flex flex-wrap gap-4 text-sm">{params.slug === "quick-invoice" && <Link href="/quick-invoice" className="underline underline-offset-4">Create a free one-time invoice</Link>}{params.slug === "developer" && <Link href="/open-source-invoice-generator" className="underline underline-offset-4">Open-source licensing and self-hosting</Link>}<Link href="/help" className="underline underline-offset-4">Visit Help Center</Link><Link href="/documentation/walkthrough" className="underline underline-offset-4">Open walkthrough guide</Link></div></main>
 }

@@ -145,7 +145,7 @@ export default function LandingPage() {
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Open source, thoughtfully made</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">An open-source invoice generator, built for everyone.</h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">Welp is free to use and its source code is licensed under the GNU AGPL v3. Keep your billing workflow organized without adding another complicated system.</p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">Welp is free to use and its source code is licensed under the GNU AGPL v3. <Link href="/open-source-invoice-generator" className="underline underline-offset-4">Learn about Welp’s open-source invoice generator</Link>, including licensing, self-hosting and contributions.</p>
           </div>
           <Button asChild variant="secondary" className="w-fit shrink-0 rounded-lg px-5">
             <a href="https://github.com/Aryankpoor/welp" target="_blank" rel="noreferrer">Explore the project <ArrowUpRight className="h-4 w-4" /></a>
