@@ -94,6 +94,7 @@ export default function HowToCreateAnInvoice() {
           <Button asChild className="mt-5"><Link href="/quick-invoice">Make your invoice <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
         </section>
       </article>
+      <section className="surface-panel mt-6 p-6 sm:p-8"><h2 className="text-xl font-semibold">More invoice resources</h2><ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground"><li><Link href="/invoice-generator-for-freelancers" className="underline underline-offset-4">Free invoice generator for freelancers and small businesses</Link></li><li><Link href="/guides/how-to-save-an-invoice-as-pdf" className="underline underline-offset-4">How to create and save a PDF invoice for free</Link></li><li><Link href="/guides/how-to-send-an-invoice-by-email" className="underline underline-offset-4">How to send an invoice by email</Link></li><li><Link href="/invoice-template" className="underline underline-offset-4">Free blank invoice template</Link></li></ul></section>
     </main>
   );
 }

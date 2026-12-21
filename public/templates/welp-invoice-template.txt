@@ -1,0 +1,26 @@
+INVOICE
+
+Invoice number: [unique reference]
+Issue date: [date]
+Due date: [if agreed]
+Currency: [currency]
+
+From: [your name or business]
+Contact: [email / phone]
+Address / identifiers: [if applicable]
+
+Bill to: [customer name]
+Contact: [customer email]
+Billing address: [if applicable]
+Order reference: [if applicable]
+
+Description | Quantity | Unit price | Amount
+[Item 1]    | [qty]    | [price]    | [amount]
+[Item 2]    | [qty]    | [price]    | [amount]
+
+Subtotal: [amount]
+Adjustments, taxes or charges (if applicable): [details and amount]
+Total due: [amount and currency]
+
+Payment terms / instructions: [agreed details]
+Notes: [optional]
