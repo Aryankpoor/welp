@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { passkey } from "@better-auth/passkey";
 import { eq } from "drizzle-orm";
 import { emailOTP } from "better-auth/plugins";
 import { Resend } from "resend";
@@ -16,12 +17,17 @@ const resend = new Resend(process.env.RESEND_API_KEY || "");
 
 export const auth = betterAuth({
   appName: "Welp", baseURL: appUrl, secret,
-  database: drizzleAdapter(db, { provider: "pg", schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification } }),
+  database: drizzleAdapter(db, { provider: "pg", schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification, passkey: schema.passkey } }),
   user: { additionalFields: { nationality: { type: "string", required: true, input: true }, termsAcceptedAt: { type: "date", required: true, input: true }, termsVersion: { type: "string", required: true, input: true }, hasCompletedGuide: { type: "boolean", required: false, defaultValue: false, input: false } } },
   emailAndPassword: { enabled: true, requireEmailVerification: true, minPasswordLength: 8, maxPasswordLength: 128 },
   trustedOrigins,
   databaseHooks: { user: { create: { async after(createdUser) { await db.update(schema.user).set({ hasCompletedGuide: false }).where(eq(schema.user.id, createdUser.id)); await auth.api.sendVerificationOTP({ body: { email: createdUser.email, type: "email-verification" } }); } } } },
-  plugins: [emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3, overrideDefaultEmailVerification: true, sendVerificationOnSignUp: false, changeEmail: { enabled: true, verifyCurrentEmail: true }, async sendVerificationOTP({ email, otp, type }) {
+  plugins: [...(process.env.WELP_ADMIN_ENROLLMENT_USER_ID ? [passkey({
+    rpID: new URL(appUrl).hostname,
+    rpName: "Welp",
+    origin: new URL(appUrl).origin,
+    authenticatorSelection: { userVerification: "required", residentKey: "required" },
+  })] : []), emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3, overrideDefaultEmailVerification: true, sendVerificationOnSignUp: false, changeEmail: { enabled: true, verifyCurrentEmail: true }, async sendVerificationOTP({ email, otp, type }) {
     if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY must be configured to send verification codes.");
     const subject = type === "change-email" ? "Confirm your Welp email change" : "Verify your Welp email";
     const { error } = await resend.emails.send({ from: process.env.RESEND_FROM_EMAIL || "Welp <onboarding@resend.dev>", to: [email], subject, html: "<div><h1>Your Welp verification code</h1><p style=\"font-size:32px\">" + otp + "</p><p>This code expires in 5 minutes.</p></div>" });
