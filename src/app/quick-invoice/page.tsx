@@ -63,6 +63,7 @@ export default function QuickInvoicePage() {
     }
     if (verifiedEmail !== senderEmail.trim().toLowerCase()) { setError("Verify the source email before sending. You can still preview and download the invoice."); }
     setInvoiceNumber(`G-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`);
+    void fetch("/api/guest-invoices/usage", { method: "POST" }).catch(() => {});
   }
 
   async function sendInvoice() {
@@ -82,7 +83,7 @@ export default function QuickInvoicePage() {
 
   return <main className="workspace-page max-w-5xl">
     <div className="guest-no-print mb-7"><a href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Back to Welp</a></div>
-    <header className="guest-no-print mb-8"><p className="page-eyebrow">Free · No account needed</p><h1 className="page-title">Free invoice generator — no sign-up</h1><p className="page-description max-w-3xl">Create a one-time invoice online without an account. Preview it, save it as a PDF, or email it to your customer after verifying your sender email. Welp does not save guest invoices in account history.</p></header>
+    <header className="guest-no-print mb-8"><p className="page-eyebrow">Free · No account needed</p><h1 className="page-title">Free invoice generator — no sign-up</h1><p className="page-description max-w-3xl">Create a one-time invoice online without an account. Preview it, save it as a PDF, or email it to your customer after verifying your sender email. Welp does not save guest invoices in account history. We keep an anonymous daily count of invoices generated, without invoice details or visitor identifiers.</p></header>
 
     <section className="guest-no-print surface-panel p-5 sm:p-8">
       <div className="grid gap-5 sm:grid-cols-2">
