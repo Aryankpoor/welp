@@ -134,6 +134,13 @@ export const bankInfoTable = pgTable("bank_info", {
 })
 
 
+// Anonymous daily aggregate for successful guest invoice generation.
+// Stores only a UTC date and a total count; no invoice or visitor attributes.
+export const guestInvoiceUsage = pgTable("guest_invoice_usage", {
+    usage_date: date("usage_date", { mode: "string" }).primaryKey(),
+    generated_count: integer("generated_count").notNull().default(0),
+});
+
 // Shared persistent request-rate buckets (stored as HMACs, never raw identifiers).
 export const signupEmailCheckLimits = pgTable("signup_email_check_limits", {
     bucket_key: text("bucket_key").primaryKey(),
