@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { passkey } from "@better-auth/passkey";
+import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { emailOTP } from "better-auth/plugins";
 import { Resend } from "resend";
@@ -21,8 +22,21 @@ export const auth = betterAuth({
   user: { additionalFields: { nationality: { type: "string", required: true, input: true }, termsAcceptedAt: { type: "date", required: true, input: true }, termsVersion: { type: "string", required: true, input: true }, hasCompletedGuide: { type: "boolean", required: false, defaultValue: false, input: false } } },
   emailAndPassword: { enabled: true, requireEmailVerification: true, minPasswordLength: 8, maxPasswordLength: 128 },
   trustedOrigins,
-  databaseHooks: { user: { create: { async after(createdUser) { await db.update(schema.user).set({ hasCompletedGuide: false }).where(eq(schema.user.id, createdUser.id)); await auth.api.sendVerificationOTP({ body: { email: createdUser.email, type: "email-verification" } }); } } } },
-  plugins: [...(process.env.WELP_ADMIN_ENROLLMENT_USER_ID ? [passkey({
+  databaseHooks: {
+    session: { create: {
+      async before(session, context) {
+        if (session.userId === process.env.WELP_ADMIN_USER_ID && context?.path !== "/passkey/verify-authentication") {
+          throw new APIError("FORBIDDEN", { message: "Sign in using your admin passkey." });
+        }
+      },
+      async after(session, context) {
+        if (session.userId === process.env.WELP_ADMIN_USER_ID && context?.path === "/passkey/verify-authentication") {
+          await db.insert(schema.adminPasskeySession).values({ sessionId: session.id });
+        }
+      },
+    } },
+    user: { create: { async after(createdUser) { await db.update(schema.user).set({ hasCompletedGuide: false }).where(eq(schema.user.id, createdUser.id)); await auth.api.sendVerificationOTP({ body: { email: createdUser.email, type: "email-verification" } }); } } } },
+  plugins: [...((process.env.WELP_ADMIN_ENROLLMENT_USER_ID || process.env.WELP_ADMIN_USER_ID) ? [passkey({
     rpID: new URL(appUrl).hostname,
     rpName: "Welp",
     origin: new URL(appUrl).origin,

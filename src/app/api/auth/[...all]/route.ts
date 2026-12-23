@@ -8,8 +8,13 @@ async function allowEnrollment(request: Request) {
   const pathname = new URL(request.url).pathname;
   if (!pathname.startsWith("/api/auth/passkey/")) return true;
 
+  if (process.env.WELP_ADMIN_USER_ID && !process.env.WELP_ADMIN_ENROLLMENT_USER_ID && [
+    "/api/auth/passkey/generate-authenticate-options",
+    "/api/auth/passkey/verify-authentication",
+  ].includes(pathname)) return true;
+
   const target = process.env.WELP_ADMIN_ENROLLMENT_USER_ID;
-  if (!target || ![
+  if (!target || process.env.WELP_ADMIN_USER_ID || ![
     "/api/auth/passkey/generate-register-options",
     "/api/auth/passkey/verify-registration",
   ].includes(pathname)) return false;

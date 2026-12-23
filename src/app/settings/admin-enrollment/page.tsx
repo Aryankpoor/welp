@@ -8,7 +8,7 @@ import EnrollPasskey from "./enroll-passkey";
 
 export default async function AdminEnrollmentPage() {
   const target = process.env.WELP_ADMIN_ENROLLMENT_USER_ID;
-  if (!target) notFound();
+  if (!target || process.env.WELP_ADMIN_USER_ID) notFound();
   const session = await auth.api.getSession({
     headers: headers(),
     query: { disableCookieCache: true },

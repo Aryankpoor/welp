@@ -28,6 +28,11 @@ export const session = pgTable("session", {
     userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
 });
 
+export const adminPasskeySession = pgTable("admin_passkey_session", {
+  sessionId: text("session_id").primaryKey().references(() => session.id, { onDelete: "cascade" }),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const account = pgTable("account", {
     id: text("id").primaryKey(),
     accountId: text("accountId").notNull(),
