@@ -26,7 +26,7 @@ export const auth = betterAuth({
     session: { create: {
       async before(session, context) {
         if (session.userId === process.env.WELP_ADMIN_USER_ID && context?.path !== "/passkey/verify-authentication") {
-          throw new APIError("FORBIDDEN", { message: "Sign in using your admin passkey." });
+          throw APIError.from("FORBIDDEN", { code: "ADMIN_PASSKEY_REQUIRED", message: "Verify your passkey to finish signing in." });
         }
       },
       async after(session, context) {

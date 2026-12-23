@@ -16,6 +16,9 @@ export default function AppNavigation() {
   const { data: session, isPending } = authClient.useSession();
   const { open: workspaceMenuOpen, setOpen: setWorkspaceMenuOpen } = useWorkspaceMenu();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const sessionId = session?.session.id;
+  const [adminSessionId, setAdminSessionId] = useState<string | null>(null);
+  const showAdminLink = Boolean(sessionId && sessionId === adminSessionId);
   const isHome = pathname === "/";
   const isAuthPage = pathname.startsWith("/sign-");
   const showPublicLinks = isHome && !session;
@@ -27,6 +30,27 @@ export default function AppNavigation() {
     document.documentElement.classList.toggle("light", nextTheme === "light");
     document.documentElement.classList.toggle("dark", nextTheme === "dark");
   }, []);
+
+  useEffect(() => {
+    if (!sessionId) {
+      setAdminSessionId(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    async function checkAdminAccess() {
+      try {
+        const response = await fetch("/api/admin/access", { signal: controller.signal });
+        const access = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted) setAdminSessionId(access?.admin === true ? sessionId! : null);
+      } catch {
+        if (!controller.signal.aborted) setAdminSessionId(null);
+      }
+    }
+
+    void checkAdminAccess();
+    return () => controller.abort();
+  }, [sessionId]);
 
   function toggleTheme() {
     const nextTheme = theme === "dark" ? "light" : "dark";
@@ -65,6 +89,11 @@ export default function AppNavigation() {
           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground">
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
+          {showAdminLink && (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin">Admin</Link>
+            </Button>
+          )}
           {session && <Dialog open={workspaceMenuOpen} onOpenChange={setWorkspaceMenuOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" size="icon" aria-label={workspaceMenuOpen ? "Close workspace menu" : "Open workspace menu"} aria-expanded={workspaceMenuOpen} aria-controls="mobile-workspace-menu" title={workspaceMenuOpen ? "Close menu" : "Open menu"} className="mobile-menu-trigger h-10 w-10 border-border">

@@ -14,7 +14,7 @@ export default function AdminPasskeySignIn() {
     try {
       const result = await authClient.signIn.passkey();
       if (!result.error) {
-        window.location.assign("/admin");
+        window.location.assign("/admin/query");
         return;
       }
       setStatus("Passkey sign-in did not complete.");
@@ -27,7 +27,7 @@ export default function AdminPasskeySignIn() {
 
   return (
     <div className="mt-4">
-      <Button type="button" variant="outline" disabled={busy} onClick={() => void signIn()}>Sign in with admin passkey</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => void signIn()}>Verify with passkey</Button>
       {status && <p className="mt-2 text-sm" role="status">{status}</p>}
     </div>
   );
