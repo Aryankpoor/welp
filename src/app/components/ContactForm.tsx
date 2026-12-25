@@ -1,5 +1,7 @@
 "use client";
 
+import { supportAddress } from "@/lib/mail-addresses";
+
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,7 +60,7 @@ export default function ContactForm() {
     <aside className="border border-border bg-background p-5">
       <p className="text-sm font-semibold">Prefer email?</p>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">Write to Welp support directly. We’ll reply to the address you contact us from.</p>
-      <a className="mt-4 inline-block break-all text-sm font-medium underline underline-offset-4" href="mailto:aryankap.hatbox791@simplelogin.fr">aryankap.hatbox791@simplelogin.fr</a>
+      <a className="mt-4 inline-block break-all text-sm font-medium underline underline-offset-4" href={`mailto:${supportAddress()}`}>{supportAddress()}</a>
     </aside>
   </div>;
 }

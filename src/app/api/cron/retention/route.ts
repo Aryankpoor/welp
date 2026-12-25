@@ -1,3 +1,4 @@
+import { accountSender } from "@/lib/mail-addresses";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
@@ -6,6 +7,8 @@ import { db } from "@/app/db";
 import { invoicesTable, paymentProofsTable, proofRetentionSettings, user } from "@/app/db/schema";
 import { createUserNotification, deleteUploadedProofRecord, getPendingNotificationEmails, markNotificationEmailSent, markProofRetentionNoticeSent } from "@/app/db/actions";
 import { getR2Bucket, getR2Client, isR2Configured } from "@/lib/r2";
+
+const configuredSender = accountSender();
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,13 +65,13 @@ export async function GET(req: NextRequest) {
   let emailed = 0;
   const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
   const settingsUrl = `${process.env.NEXT_PUBLIC_APP_URL || "https://welp.co.in"}/settings`;
-  if (resend && process.env.RESEND_FROM_EMAIL) {
+  if (resend && configuredSender) {
     const pending = await getPendingNotificationEmails();
     for (const notification of pending) {
       const [recipient] = await db.select({ email: user.email, name: user.name }).from(user).where(eq(user.id, notification.user_id)).limit(1);
       if (!recipient?.email) continue;
       const result = await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL,
+        from: configuredSender,
         to: recipient.email,
         subject: notification.kind === "proofs_expiring" ? "A Welp payment proof is nearing expiry" : "A Welp payment proof was deleted",
         text: `Hi ${recipient.name},\n\n${notification.message}\n\nManage proof retention in your Welp Settings: ${settingsUrl}\n\nWelp`,

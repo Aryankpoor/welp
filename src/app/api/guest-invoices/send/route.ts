@@ -1,8 +1,11 @@
+import { invoiceSender } from "@/lib/mail-addresses";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import GuestInvoiceEmail, { type GuestInvoiceItem } from "@/app/emails/guest-invoice-email";
 import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 import { isGuestSenderVerified } from "@/lib/guest-email-verification";
+
+const configuredSender = invoiceSender();
 
 export const runtime = "nodejs";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,11 +60,11 @@ export async function POST(request: NextRequest) {
     const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     if (!Number.isFinite(total) || total <= 0 || total > 1_000_000_000) return NextResponse.json({ message: "The invoice total is outside the supported range." }, { status: 400 });
 
-    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) return NextResponse.json({ message: "Guest invoice email delivery is temporarily unavailable." }, { status: 503 });
+    if (!process.env.RESEND_API_KEY || !configuredSender) return NextResponse.json({ message: "Guest invoice email delivery is temporarily unavailable." }, { status: 503 });
 
     const resend = new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL,
+      from: configuredSender,
       to: [recipientEmail],
       replyTo: senderEmail,
       subject: `Invoice ${invoiceNumber} from ${senderName.replace(/[\r\n\t]+/g, " ")}: ${title.replace(/[\r\n\t]+/g, " ")}`,

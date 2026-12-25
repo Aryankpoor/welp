@@ -1,3 +1,5 @@
+import { removeNewsletterContact } from "@/lib/newsletter";
+import { accountSender, supportAddress } from "@/lib/mail-addresses";
 import { DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { eq, inArray } from "drizzle-orm";
 import { Resend } from "resend";
@@ -6,6 +8,8 @@ import { db } from "@/app/db";
 import { bankInfoTable, customersTable, invoicesTable, paymentProofsTable, user, verification } from "@/app/db/schema";
 import { getAuthenticatedUser } from "@/lib/require-user";
 import { getR2Bucket, getR2Client, isR2Configured } from "@/lib/r2";
+
+const configuredSender = accountSender();
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +34,12 @@ export async function DELETE(request: NextRequest) {
       : [];
     const [bankInfo] = await db.select({ invoice_logo_object_key: bankInfoTable.invoice_logo_object_key }).from(bankInfoTable).where(eq(bankInfoTable.owner_id, currentUser.id)).limit(1);
     const storedObjects = [...proofs.map(({ object_key }) => object_key), ...(bankInfo?.invoice_logo_object_key ? [bankInfo.invoice_logo_object_key] : [])];
+
+    try {
+      await removeNewsletterContact(profile.email);
+    } catch {
+      return NextResponse.json({ message: "We could not remove your newsletter contact. Your account is still active. Please try again later." }, { status: 503 });
+    }
 
     // Remove private R2 objects before their database references. If storage is
     // unavailable, keep account rows in place; a failed batch can be partial.
@@ -62,14 +72,14 @@ export async function DELETE(request: NextRequest) {
 
     // A confirmation email is useful but must not turn a completed deletion into
     // an apparent failure if Resend is temporarily unavailable.
-    if (process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL) {
+    if (process.env.RESEND_API_KEY && configuredSender) {
       try {
         const resend = new Resend(process.env.RESEND_API_KEY);
         await resend.emails.send({
-          from: process.env.RESEND_FROM_EMAIL,
+          from: configuredSender,
           to: [profile.email],
           subject: "Your Welp account was deleted",
-          text: `Hi ${profile.name},\n\nYour Welp account and its active account records have been deleted. Copies already delivered to invoice recipients and copies held in infrastructure backups or provider logs may persist under their separate retention schedules. Welp does not currently keep a separate legal archive of your account records.\n\nFor questions, email aryankap.hatbox791@simplelogin.fr.\n\nWelp`,
+          text: `Hi ${profile.name},\n\nYour Welp account and its active account records have been deleted. Copies already delivered to invoice recipients and copies held in infrastructure backups or provider logs may persist under their separate retention schedules. Welp does not currently keep a separate legal archive of your account records.\n\nFor questions, email ${supportAddress()}.\n\nWelp`,
         });
       } catch {
         console.error("Account deletion confirmation email could not be delivered");

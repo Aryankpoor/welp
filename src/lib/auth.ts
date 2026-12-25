@@ -1,3 +1,5 @@
+import { removeNewsletterContact } from "@/lib/newsletter";
+import { accountSender } from "@/lib/mail-addresses";
 import { betterAuth } from "better-auth";
 import { passkey } from "@better-auth/passkey";
 import { APIError } from "better-auth/api";
@@ -7,6 +9,8 @@ import { Resend } from "resend";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "@/app/db";
 import * as schema from "@/app/db/schema";
+
+const configuredSender = accountSender();
 
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret) throw new Error("BETTER_AUTH_SECRET must be set to a strong, private value.");
@@ -35,7 +39,14 @@ export const auth = betterAuth({
         }
       },
     } },
-    user: { create: { async after(createdUser) { await db.update(schema.user).set({ hasCompletedGuide: false }).where(eq(schema.user.id, createdUser.id)); await auth.api.sendVerificationOTP({ body: { email: createdUser.email, type: "email-verification" } }); } } } },
+    user: {
+      update: { async before(updates, context) {
+        const previous = context?.context.session?.user.email;
+        if (typeof updates.email === "string" && previous && updates.email !== previous) {
+          await removeNewsletterContact(previous);
+        }
+      } },
+      create: { async after(createdUser) { await db.update(schema.user).set({ hasCompletedGuide: false }).where(eq(schema.user.id, createdUser.id)); await auth.api.sendVerificationOTP({ body: { email: createdUser.email, type: "email-verification" } }); } } } },
   plugins: [...((process.env.WELP_ADMIN_ENROLLMENT_USER_ID || process.env.WELP_ADMIN_USER_ID) ? [passkey({
     rpID: new URL(appUrl).hostname,
     rpName: "Welp",
@@ -44,7 +55,7 @@ export const auth = betterAuth({
   })] : []), emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3, overrideDefaultEmailVerification: true, sendVerificationOnSignUp: false, changeEmail: { enabled: true, verifyCurrentEmail: true }, async sendVerificationOTP({ email, otp, type }) {
     if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY must be configured to send verification codes.");
     const subject = type === "change-email" ? "Confirm your Welp email change" : "Verify your Welp email";
-    const { error } = await resend.emails.send({ from: process.env.RESEND_FROM_EMAIL || "Welp <onboarding@resend.dev>", to: [email], subject, html: "<div><h1>Your Welp verification code</h1><p style=\"font-size:32px\">" + otp + "</p><p>This code expires in 5 minutes.</p></div>" });
+    const { error } = await resend.emails.send({ from: configuredSender || "Welp <onboarding@resend.dev>", to: [email], subject, html: "<div><h1>Your Welp verification code</h1><p style=\"font-size:32px\">" + otp + "</p><p>This code expires in 5 minutes.</p></div>" });
     if (error) throw new Error(error.message);
   } })],
 });

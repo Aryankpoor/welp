@@ -14,6 +14,7 @@ const pages = [
   ["customers", "Customers", "Add, reuse, and manage the people or organizations you bill."],
   ["invoices", "Creating and sending invoices", "Build line items, review the invoice, download it, or email it."],
   ["quick-invoice", "One-time invoices without an account", "Create a single invoice, download a PDF, or email it without a workspace."],
+  ["email", "Emails from Welp", "Learn which addresses send invoices, account notices, and the optional newsletter."],
   ["payments", "Payment options and UPI", "Set payment details, country eligibility, and manual UPI instructions."],
   ["proof-and-status", "Payment proof and invoice status", "Customer uploads, creator verification, full and partial payment recording."],
   ["logo-and-settings", "Logo and account settings", "Customize invoice branding and manage profile preferences."],

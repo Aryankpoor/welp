@@ -283,6 +283,14 @@ R2 stores private proof files and custom invoice logos. Create a private bucket,
 
 Configure CORS for the exact origins that need to upload, including `https://welp.co.in` and `http://localhost:3000` during local development. Permit `PUT`, and allow the `Content-Type` header. Keep public reads disabled; creators access proof through authenticated Welp routes. Full setup instructions and a CORS example are in [`docs/r2-setup.md`](docs/r2-setup.md).
 
+## Email setup
+
+Keep RESEND_FROM_EMAIL configured while verifying new sender domains. Once notify.welp.co.in is verified and the transactional API key is authorized to send from it, optionally set RESEND_INVOICE_FROM_EMAIL and RESEND_ACCOUNT_FROM_EMAIL to the new sender addresses. Each falls back to RESEND_FROM_EMAIL when unset.
+
+Once the receiving mailboxes are ready, set NEXT_PUBLIC_WELP_SUPPORT_EMAIL and NEXT_PUBLIC_WELP_PRIVACY_EMAIL. These are public contact addresses. The Help Center continues to send support form submissions to the configured support address.
+
+For This Month on Welp, create a Resend Topic with an opt-out default and a newsletter Segment. Set RESEND_NEWSLETTER_TOPIC_ID and RESEND_NEWSLETTER_SEGMENT_ID. Set a separate server-side RESEND_MARKETING_API_KEY with Contacts access. The marketing workspace should be dedicated to Welp, since a user explicitly resubscribing can lift the global unsubscribe on their contact. Send each issue as a Broadcast with both this Segment and Topic and a visible unsubscribe link. Use updates@news.welp.co.in once that domain is verified. Keep recipients limited to subscribers, and use support@welp.co.in for replies.
+
 ## Deployment
 
 Welp's canonical deployment is Vercel at `welp.co.in`; a Netlify deployment may also be maintained. Configure the environment variables separately in each provider and redeploy after changing them. Set `BETTER_AUTH_URL` to the origin serving the deployment, and include any additional supported origins in `BETTER_AUTH_TRUSTED_ORIGINS`.

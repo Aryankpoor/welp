@@ -1,9 +1,12 @@
+import { accountSender, supportAddress } from "@/lib/mail-addresses";
 import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
+const configuredSender = accountSender();
+
 export const runtime = "nodejs";
-const contactAddress = "aryankap.hatbox791@simplelogin.fr";
+const contactAddress = supportAddress();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
@@ -40,14 +43,14 @@ export async function POST(request: NextRequest) {
   if (!name || name.length > 120 || !emailPattern.test(email) || email.length > 254 || !message || message.length > 5000) {
     return NextResponse.json({ message: "Enter a name, valid email address, and a message under 5,000 characters." }, { status: 400 });
   }
-  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-    return NextResponse.json({ message: "Contact email is temporarily unavailable. Please email us directly at aryankap.hatbox791@simplelogin.fr." }, { status: 503 });
+  if (!process.env.RESEND_API_KEY || !configuredSender) {
+    return NextResponse.json({ message: `Contact email is temporarily unavailable. Please email us directly at ${contactAddress}.` }, { status: 503 });
   }
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL,
+      from: configuredSender,
       to: [contactAddress],
       replyTo: email,
       subject: `Welp contact message from ${name.replace(/[\r\n]+/g, " ").slice(0, 120)}`,

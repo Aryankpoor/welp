@@ -1,3 +1,4 @@
+import { invoiceSender } from "@/lib/mail-addresses";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import EmailTemplate from "@/app/emails/email";
@@ -6,11 +7,13 @@ import { getAuthenticatedUser } from "@/lib/require-user";
 import { formatInvoiceNumber } from "@/lib/invoice-number";
 import { checkRequestRateLimit } from "@/lib/request-rate-limit";
 
+const configuredSender = invoiceSender();
+
 if (!process.env.RESEND_API_KEY) {
   throw new Error("RESEND_API_KEY is not set");
 }
 const resend = new Resend(process.env.RESEND_API_KEY);
-const fromEmail = process.env.RESEND_FROM_EMAIL || "Welp <onboarding@resend.dev>";
+const fromEmail = configuredSender || "Welp <onboarding@resend.dev>";
 
 export async function POST(req: NextRequest) {
   try {
@@ -39,6 +42,7 @@ export async function POST(req: NextRequest) {
     const { data, error } = await resend.emails.send({
       from: fromEmail,
       to: [customer.email],
+      replyTo: user.emailVerified ? user.email : undefined,
       subject: `Invoice ${formatInvoiceNumber(String(invoiceID))} from ${bankInfo.account_name}: ${invoice.title}`,
       react: EmailTemplate({
         invoiceID: String(invoiceID),
